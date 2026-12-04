@@ -1,4 +1,4 @@
-module addres_decodet
+module  addres_decodet
 import ctrl_pkg::*;
 import core_pkg::*;
 (

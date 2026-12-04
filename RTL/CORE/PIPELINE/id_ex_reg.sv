@@ -19,5 +19,5 @@ module id_ex_reg
         else
             reg_ex_o <= id_reg_i;
     end
-
+        
 endmodule

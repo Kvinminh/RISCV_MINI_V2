@@ -59,7 +59,7 @@ typedef struct packed{
 
 
 typedef struct packed{
-    logic [F3-1:0] f3;
+    f3_e           f3;
     logic          f7_5;
     logic [XLEN-1:0] pc_cur;
     logic [XLEN-1:0] pc_4;
@@ -82,7 +82,7 @@ typedef struct packed{
 
 // stage 3: EX
 typedef struct packed {
-    logic [2:0]             f3;
+    f3_e                    f3;
     logic [XLEN-1:0]        pc_4;
     logic [XLEN-1:0]        alu;
     logic [XLEN-1:0]        rs2_data;  

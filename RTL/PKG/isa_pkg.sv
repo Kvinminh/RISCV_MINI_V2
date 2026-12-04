@@ -30,55 +30,18 @@ typedef enum logic [6:0] {
 
 // 2. FUNCT3 Definitions    
 
-typedef enum logic [2:0]{
-   F3_ADD_SUB  = 3'b000,
-   F3_SLL      = 3'b001,
-   F3_SLT      = 3'b010,
-   F3_SLTU     = 3'b011,
-   F3_XOR      = 3'b100,
-   F3_SRL_SRA  = 3'b101,
-   F3_OR       = 3'b110,
-   F3_AND      = 3'b111
-} r_type_f3_e;
-
-typedef enum logic [2:0]{
-   F3_BEQ      = 3'b000,
-   F3_BNE      = 3'b001,
-   F3_BLT      = 3'b100,
-   F3_BGE      = 3'b101,
-   F3_BLTU     = 3'b110,
-   F3_BGEU     = 3'b111
-}b_type_f3_e;
-
-typedef enum logic [2:0]{
-   F3_LB       = 3'b000,
-   F3_LH       = 3'b001,
-   F3_LW       = 3'b010,
-   F3_LBU      = 3'b100,
-   F3_LHU      = 3'b101
-}i_type_load_f3_e;
-
-typedef enum logic [2:0]{
-   F3_SB       = 3'b000,
-   F3_SH       = 3'b001,
-   F3_SW       = 3'b010
-}s_type_store_f3_e;
-
-
-typedef enum logic [2:0]{
-   F3_ADDI     = 3'b000,
-   F3_SLTI     = 3'b010,
-   F3_SLTIU    = 3'b011,
-   F3_XORI     = 3'b100,
-   F3_ORI      = 3'b110,
-   F3_ANDI     = 3'b111,
-   F3_SLLI     = 3'b001,
-   F3_SRLI_SRAI= 3'b101
-}i_type_f3_e;
-
-typedef enum logic [2:0]{
-   F3_JALR     = 3'b000
-}i_type_jalr_f3_e;
+// f3 (3 bit): mỗi giá trị là một mã duy nhất, comment liệt kê các lệnh dùng mã đó.
+// Loại lệnh được xác định bởi opcode/alu_op, không phải bởi f3.
+typedef enum logic [2:0] {
+   F3_000 = 3'b000, // R: ADD/SUB  | I: ADDI  | B: BEQ  | JALR | LOAD: LB  | STORE: SB
+   F3_001 = 3'b001, // R: SLL      | I: SLLI  | B: BNE  |        | LOAD: LH  | STORE: SH
+   F3_010 = 3'b010, // R: SLT      | I: SLTI  |        |        | LOAD: LW  | STORE: SW
+   F3_011 = 3'b011, // R: SLTU     | I: SLTIU
+   F3_100 = 3'b100, // R: XOR      | I: XORI  | B: BLT  |        | LOAD: LBU
+   F3_101 = 3'b101, // R: SRL/SRA  | I: SRLI/SRAI | B: BGE |      | LOAD: LHU
+   F3_110 = 3'b110, // R: OR       | I: ORI   | B: BLTU
+   F3_111 = 3'b111  // R: AND      | I: ANDI  | B: BGEU
+} f3_e;
 
 
 //3. Immediate Generation Selection
