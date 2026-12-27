@@ -1,15 +1,18 @@
-// alu_pkg.sv
-package alu_pkg;
+`timescale 1ns/1ps
+package xxx_pkg;
+  import isa_pkg::*;
+  import ctrl_pkg::*;
+  import core_pkg::*;
 
-  `include "alu_txn.sv"
-  `include "alu_ref_model.sv"
-  `include "alu_generator.sv"
-  `include "alu_driver.sv"
-  `include "alu_monitor.sv"
-  `include "alu_scoreboard.sv"
-  `include "alu_cov.sv"
-  `include "alu_agents.sv"
-  `include "alu_env.sv"
-  `include "alu_test.sv"
+  `include "xxx_txn.sv"
+  `include "xxx_ref.sv"
+  `include "xxx_gene.sv"
+  `include "xxx_drv.sv"
+  `include "xxx_mon.sv"
+  `include "xxx_sb.sv"
+  `include "xxx_cov.sv"
+  `include "xxx_agt.sv"
+  `include "xxx_env.sv"
+  `include "xxx_test.sv"
 
 endpackage
