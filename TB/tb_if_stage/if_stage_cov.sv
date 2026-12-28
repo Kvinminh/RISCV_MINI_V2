@@ -1,156 +1,104 @@
 class if_stage_cov;
 
     mailbox #(if_stage_txn) mon2cov;
+
     int  sample_cnt = 0;
     real goal = 90.0;
 
-    // ------------------------------------------------------------
-    // Covergroup 1: pc_4
-    // ------------------------------------------------------------
-    covergroup cg_pc_4 with function sample(if_stage_txn txn);
+    // CG-01: loại điều khiển PC, có stall hay không
+    covergroup cg_ctrl with function sample(if_stage_txn txn);
         option.per_instance = 1;
-
-        c_pc_4: coverpoint txn.if_reg.pc_4 {
-            bins zero      = {0};
-            bins one       = {1};
-            bins small_pos = {[2:255]};
-            bins mid_pos   = {[256:32'h7FFF_FFFE]};
-            bins max_pos   = {32'h7FFF_FFFF};
-            bins min_neg   = {32'h8000_0000};
-            bins mid_neg   = {[32'h8000_0001:32'hFFFF_FEFF]};
-            bins small_neg = {[32'hFFFF_FF00:32'hFFFF_FFFE]};
-            bins all_ones  = {32'hFFFF_FFFF};
+        cp_rst : coverpoint txn.rst_n { bins reset = {0}; bins run = {1}; }
+        cp_stall : coverpoint txn.stall_pc iff (txn.rst_n) { bins no = {0}; bins yes = {1}; }
+        cp_kind : coverpoint {txn.jump.jal, txn.jump.jalr, txn.jump.br_en, txn.jump.br_taken} iff (txn.rst_n) {
+            bins none      = {4'b0000};
+            bins taken_only = {4'b0001};              // br_taken nhưng không phải branch
+            bins jal       = {4'b1000, 4'b1001};
+            bins jalr      = {4'b0100, 4'b0101};
+            bins br_nt     = {4'b0010};
+            bins br_taken  = {4'b0011};
         }
+        x_kind_stall : cross cp_kind, cp_stall;
     endgroup
 
-    // ------------------------------------------------------------
-    // Covergroup 2: data jump (br/jal/jalr + pc_jump)
-    // ------------------------------------------------------------
-    covergroup cg_data_jump with function sample(if_stage_txn txn);
-        option.per_instance = 1;
-
-        cp_br_taken: coverpoint txn.data_control_jump_id.br_taken {
-            bins zero = {0};
-            bins one  = {1};
-        }
-        cp_br_en: coverpoint txn.data_control_jump_id.br_en {
-            bins zero = {0};
-            bins one  = {1};
-        }
-        cp_jal: coverpoint txn.data_control_jump_id.jal {
-            bins zero = {0};
-            bins one  = {1};
-        }
-        cp_jalr: coverpoint txn.data_control_jump_id.jalr {
-            bins zero = {0};
-            bins one  = {1};
-        }
-        cp_pc_jump: coverpoint txn.data_control_jump_id.pc_jump {
-            bins zero      = {0};
-            bins one       = {1};
-            bins small_pos = {[2:255]};
-            bins mid_pos   = {[256:32'h7FFF_FFFE]};
-            bins max_pos   = {32'h7FFF_FFFF};
-            bins min_neg   = {32'h8000_0000};
-            bins mid_neg   = {[32'h8000_0001:32'hFFFF_FEFF]};
-            bins small_neg = {[32'hFFFF_FF00:32'hFFFF_FFFE]};
-            bins all_ones  = {32'hFFFF_FFFF};
-        }
-
-        // Cross các cờ điều khiển nhảy (bỏ cp_pc_jump vì 9 bin x 16 tổ hợp dễ gây bin không thể đạt)
-        cx_jump_ctrl: cross cp_br_taken, cp_br_en, cp_jal, cp_jalr;
-    endgroup
-
-    // ------------------------------------------------------------
-    // Covergroup 3: pc_next theo rst_n
-    // ------------------------------------------------------------
+    // CG-02: vùng giá trị của PC hiện tại
     covergroup cg_pc with function sample(if_stage_txn txn);
         option.per_instance = 1;
-
-        cp_rst_n: coverpoint txn.rst_n {
-            bins zero = {0};
-            bins one  = {1};
-        }
-        cp_pc_next: coverpoint txn.pc_next {
-            bins zero      = {0};
-            bins one       = {1};
-            bins small_pos = {[2:255]};
-            bins mid_pos   = {[256:32'h7FFF_FFFE]};
-            bins max_pos   = {32'h7FFF_FFFF};
+        cp_pc : coverpoint txn.out.if_reg.pc_cur {
+            bins zero      = {32'h0};
+            bins small_pos = {[32'h4:32'hFF]};
+            bins mid_pos   = {[32'h100:32'h7FFF_FFFB]};
+            bins max_pos   = {32'h7FFF_FFFC};
             bins min_neg   = {32'h8000_0000};
             bins mid_neg   = {[32'h8000_0001:32'hFFFF_FEFF]};
-            bins small_neg = {[32'hFFFF_FF00:32'hFFFF_FFFE]};
-            bins all_ones  = {32'hFFFF_FFFF};
+            bins small_neg = {[32'hFFFF_FF00:32'hFFFF_FFFB]};
+            bins last      = {32'hFFFF_FFFC};          // pc_4 quay về 0
         }
+    endgroup
 
-        cx_pc: cross cp_rst_n, cp_pc_next;
+    // CG-03: địa chỉ nhảy theo từng loại lệnh
+    covergroup cg_jump_addr with function sample(if_stage_txn txn);
+        option.per_instance = 1;
+        cp_src : coverpoint {txn.jump.jal, txn.jump.jalr, txn.jump.br_en}
+            iff (txn.rst_n && !txn.stall_pc && (txn.jump.br_taken || !txn.jump.br_en)) {
+            bins jal = {3'b100}; bins jalr = {3'b010}; bins br = {3'b001};
+        }
+        cp_addr : coverpoint txn.jump.pc_jump {
+            bins zero = {32'h0};
+            bins pos  = {[32'h4:32'h7FFF_FFFB]};
+            bins max_pos = {32'h7FFF_FFFC};
+            bins neg  = {[32'h8000_0000:32'hFFFF_FFFB]};
+            bins last = {32'hFFFF_FFFC};
+        }
+        x_src_addr : cross cp_src, cp_addr;
     endgroup
 
     function new(mailbox #(if_stage_txn) mon2cov);
         this.mon2cov = mon2cov;
-        cg_pc_4      = new();
-        cg_data_jump = new();
-        cg_pc        = new();
+        cg_ctrl = new();
+        cg_pc = new();
+        cg_jump_addr = new();
     endfunction
 
-    function void sample_txn(if_stage_txn txn);
-        cg_pc_4.sample(txn);
-        cg_data_jump.sample(txn);
+    function void sample_all(if_stage_txn txn);
+        cg_ctrl.sample(txn);
         cg_pc.sample(txn);
+        cg_jump_addr.sample(txn);
         sample_cnt++;
     endfunction
 
+    // Nhận txn từ monitor
     task run();
         if_stage_txn txn;
         forever begin
             mon2cov.get(txn);
-            sample_txn(txn);
+            sample_all(txn);
         end
     endtask
 
-    function void print_item(string id, string name, real cov);
-        $display("  %-8s %-18s : %6.2f%%", id, name, cov);
-    endfunction
-
     function void report();
-        real   cov_arr[3];
+        real   c[3];
         string names[3];
-        string status;
         real   total;
-        int    n_pass;
 
-        cov_arr[0] = cg_pc_4.get_inst_coverage();
-        cov_arr[1] = cg_data_jump.get_inst_coverage();
-        cov_arr[2] = cg_pc.get_inst_coverage();
+        names[0] = "cg_ctrl"; c[0] = cg_ctrl.get_inst_coverage();
+        names[1] = "cg_pc"; c[1] = cg_pc.get_inst_coverage();
+        names[2] = "cg_jump_addr"; c[2] = cg_jump_addr.get_inst_coverage();
 
-        names = '{"cg_pc_4", "cg_data_jump", "cg_pc"};
-        total = (cov_arr[0] + cov_arr[1] + cov_arr[2]) / 3.0;
-        n_pass = 0;
-
+        total = 0;
         $display("==================================================");
-        $display("         IF STAGE FUNCTIONAL COVERAGE REPORT");
+        $display("          IF_STAGE FUNCTIONAL COVERAGE REPORT");
         $display("==================================================");
         $display("  Transactions sampled : %0d", sample_cnt);
         $display("--------------------------------------------------");
-        $display("  %-8s %-18s %8s", "ID", "COVERGROUP", "COV(%)");
-        $display("--------------------------------------------------");
-
         for (int i = 0; i < 3; i++) begin
-            if (cov_arr[i] >= goal) begin
-                status = "PASS";
-                n_pass++;
-            end
-            else
-                status = "FAIL";
-            print_item($sformatf("IF-%02d", i+1), names[i], cov_arr[i]);
-            $display("           status: %s", status);
+            $display("  IF_STAGE-%02d %-20s : %6.2f%%", i + 1, names[i], c[i]);
+            total += c[i];
         end
-
+        total = total / 3.0;
         $display("--------------------------------------------------");
-        $display("  Covergroups passed   : %0d / 3", n_pass);
-        $display("  TOTAL (average)      : %6.2f%% (goal %0.1f%%)", total, goal);
-        $display("  RESULT               : %s", (total >= goal) ? "PASS" : "FAIL");
+        $display("  TOTAL (average) : %6.2f%% (goal %0.1f%%)", total, goal);
+        $display("  RESULT          : %s", (total >= goal) ? "PASS" : "FAIL");
         $display("==================================================");
     endfunction
-
 endclass

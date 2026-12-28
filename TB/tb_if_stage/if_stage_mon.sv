@@ -1,35 +1,33 @@
 class if_stage_mon;
+
     virtual if_stage_if.MON vif;
     mailbox #(if_stage_txn) mon2sb;
     mailbox #(if_stage_txn) mon2cov;
-    int num_txn;
 
-    function new(
-            virtual if_stage_if.MON vif,
-            mailbox #(if_stage_txn) mon2sb,
-            mailbox #(if_stage_txn) mon2cov,
-            int num_txn
-    );
-        this.vif = vif;
-        this.mon2sb = mon2sb;
+    function new(virtual if_stage_if.MON vif,
+                 mailbox #(if_stage_txn) mon2sb,
+                 mailbox #(if_stage_txn) mon2cov);
+        this.vif     = vif;
+        this.mon2sb  = mon2sb;
         this.mon2cov = mon2cov;
-        this.num_txn = num_txn;
     endfunction
 
+    // Chỉ quan sát, không bao giờ gán tín hiệu
     task run();
         if_stage_txn txn;
-        repeat(num_txn) begin
-            @(posedge vif.clk) #1;
-            //$display("[MON] vif=%p vif.rst_n=%p", vif, vif.rst_n);
-            txn = new();
-            txn.rst_n = vif.rst_n;
-            txn.stall_pc = vif.stall_pc;
-            txn.data_control_jump_id = vif.data_control_jump_id;
-            txn.ins = vif.ins;
-            txn.if_reg = vif.if_reg;
+        forever begin
+            @(vif.mon_cb);
+            if (vif.mon_cb.valid === 1'b1) begin
+                txn = new();
+                txn.rst_n = vif.mon_cb.rst_n;
+                txn.stall_pc = vif.mon_cb.stall_pc;
+                txn.jump = vif.mon_cb.jump;
+                txn.ins = vif.mon_cb.ins;
+                txn.out.if_reg = vif.mon_cb.if_reg;
 
-            mon2sb.put(txn);
-            mon2cov.put(txn);
+                mon2sb.put(txn);
+                mon2cov.put(txn.clone());
+            end
         end
     endtask
 endclass

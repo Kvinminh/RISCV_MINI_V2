@@ -1,5 +1,8 @@
-// if_stage_pkg.sv
+`timescale 1ns/1ps
 package if_stage_pkg;
+  import isa_pkg::*;
+  import ctrl_pkg::*;
+  import core_pkg::*;
 
   `include "if_stage_txn.sv"
   `include "if_stage_ref.sv"
@@ -10,6 +13,6 @@ package if_stage_pkg;
   `include "if_stage_cov.sv"
   `include "if_stage_agt.sv"
   `include "if_stage_env.sv"
-  `include "if_stage_tests.sv"
+  `include "if_stage_test.sv"
 
 endpackage

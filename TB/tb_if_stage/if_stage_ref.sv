@@ -1,40 +1,21 @@
 class if_stage_ref;
 
-    
-    logic [XLEN-1:0] pc_q;          // thanh ghi PC
+    logic [XLEN-1:0] pc_q = '0;       // thanh ghi PC, bắt đầu ở trạng thái reset
 
+    function void predict(if_stage_txn txn);
+        bit taken;
 
-    function void reset();
-        pc_q = '0;
-    endfunction
+        // Reset bất đồng bộ: có hiệu lực ngay trong chu kỳ này
+        if (!txn.rst_n) pc_q = '0;
 
-    function automatic logic [XLEN-1:0] next_pc(
-        input jump_t             jmp,
-        input logic [XLEN-1:0]   pc_cur
-    );
-        logic taken;
-        taken = (jmp.br_taken && jmp.br_en) || jmp.jal || jmp.jalr;
-        return taken ? jmp.pc_jump : (pc_cur + XLEN'(4));
-    endfunction
+        // Output nhìn thấy TRƯỚC cạnh clock
+        txn.expected.if_reg.pc_cur = pc_q;
+        txn.expected.if_reg.pc_4   = pc_q + 32'd4;
+        txn.expected.if_reg.ins    = txn.ins;
 
-
-    function if_id_reg_t predict(if_stage_txn txn);
-        if_id_reg_t expected;
-
-        if (!txn.rst_n)
-            pc_q = '0;
-
-        // 2. Output tổ hợp của stage tại chu kỳ hiện tại
-        expected.pc_cur = pc_q;
-        expected.pc_4   = pc_q + XLEN'(4);
-        expected.ins    = txn.ins;
-
-        // 3. Cập nhật state tại cạnh clock:
-        //    không reset và không stall thì PC nhảy sang giá trị kế tiếp
+        // Trạng thái SAU cạnh clock
+        taken = txn.jump.jal || txn.jump.jalr || (txn.jump.br_en && txn.jump.br_taken);
         if (txn.rst_n && !txn.stall_pc)
-            pc_q = next_pc(txn.data_control_jump_id, pc_q);
-
-        return expected;
+            pc_q = taken ? txn.jump.pc_jump : pc_q + 32'd4;
     endfunction
-
 endclass

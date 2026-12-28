@@ -1,74 +1,80 @@
 class if_stage_sb;
-    if_stage_ref ref_m;
-    mailbox #(if_stage_txn) mon2sb;
-    int num_txn;
 
-    int pass;
-    int fail;
+    if_stage_ref     ref_m;
+    mailbox #(if_stage_txn) mon2sb;     // cái DUT thật sự nhận và trả ra
+    mailbox #(if_stage_txn) gen2sb;     // cái generator muốn gửi, kèm KQ viết tay
+    int                num_txn;    // env gán = generator.total()
+
+    int   direct_pass, direct_fail;
+    int   random_pass, random_fail;
+    int   fail;                    // tổng số txn sai
     event done;
 
-    function new(
-        mailbox #(if_stage_txn) mon2sb,
-        int num_txn
-    );
-        this.mon2sb  = mon2sb;
-        this.num_txn = num_txn;
-        this.ref_m   = new();
-        this.pass    = 0;
-        this.fail    = 0;
+    function new(mailbox #(if_stage_txn) mon2sb,
+                 mailbox #(if_stage_txn) gen2sb);
+        this.mon2sb = mon2sb;
+        this.gen2sb = gen2sb;
+        ref_m = new();
+    endfunction
+
+    // In ra đúng những field bị lệch
+    function void show_diff(if_stage_out_t a, if_stage_out_t b, string na, string nb);
+        if (a.if_reg !== b.if_reg)
+            $display("    if_reg: %s=%0h %s=%0h", na, a.if_reg, nb, b.if_reg);
+    endfunction
+
+    // So 1 txn, trả về 1 nếu đúng hết
+    function bit check(if_stage_txn act, if_stage_txn gen);
+        bit ok = 1;
+
+        // 1. Input tới DUT có đúng cái generator gửi không (bắt lỗi drv/mon)
+        if (!act.same_in(gen)) begin
+            ok = 0;
+            $error("[SB][FAIL] %s\n  DUT nhan sai input: %s",
+                   gen.cover2string(), act.cover2string());
+        end
+
+        // 2. DUT so với ref model
+        ref_m.predict(act);
+        if (act.out !== act.expected) begin
+            ok = 0;
+            $error("[SB][FAIL] %s", gen.cover2string());
+            show_diff(act.out, act.expected, "DUT", "REF");
+        end
+
+        // 3. Direct: ref model so với KQ viết tay (bắt lỗi của chính ref)
+        if (gen.has_direct &&
+            (act.expected & gen.direct_mask) !== (gen.direct & gen.direct_mask)) begin
+            ok = 0;
+            $error("[SB][FAIL] %s", gen.cover2string());
+            show_diff(act.expected & gen.direct_mask,
+                      gen.direct & gen.direct_mask, "REF", "KQ_VIET_TAY");
+        end
+        return ok;
     endfunction
 
     task run();
-        if_stage_txn txn;
-        bit pc_cur_ok, pc_4_ok, ins_ok;
-
+        if_stage_txn act, gen;
+        bit     ok;
         repeat (num_txn) begin
-            mon2sb.get(txn);
+            mon2sb.get(act);
+            gen2sb.get(gen);
+            ok = check(act, gen);
 
-            // Ref model tính expected và cập nhật state nội bộ
-            txn.expected_if_reg = ref_m.predict(txn);
-
-            pc_cur_ok = (txn.if_reg.pc_cur == txn.expected_if_reg.pc_cur);
-            pc_4_ok   = (txn.if_reg.pc_4   == txn.expected_if_reg.pc_4);
-            ins_ok    = (txn.if_reg.ins    == txn.expected_if_reg.ins);
-
-            if (pc_cur_ok && pc_4_ok && ins_ok) begin
-                pass++;
+            if (gen.has_direct) begin
+                if (ok) direct_pass++; else direct_fail++;
             end
             else begin
-                fail++;
-
-                // Kiểm tra độc lập để báo đủ mọi field sai trong cùng transaction
-                if (!pc_cur_ok)
-                    $error("\n[SB][FAIL] PC_CUR  ACTUAL=%0h  EXPECTED=%0h\n  JAL=%0b JALR=%0b BR_EN=%0b BR_TAKEN=%0b JUMP_ADDR=%0h ",
-                           txn.if_reg.pc_cur, txn.expected_if_reg.pc_cur,
-                           txn.data_control_jump_id.jal,
-                           txn.data_control_jump_id.jalr,
-                           txn.data_control_jump_id.br_en,
-                           txn.data_control_jump_id.br_taken,
-                           txn.data_control_jump_id.pc_jump
-                           );
-
-                if (!pc_4_ok)
-                    $error("\n[SB][FAIL] PC_4  ACTUAL=%0h  EXPECTED=%0h  (PC_CUR=%0h)",
-                           txn.if_reg.pc_4, txn.expected_if_reg.pc_4,
-                           txn.if_reg.pc_cur);
-
-                if (!ins_ok)
-                    $error("\n[SB][FAIL] INS  ACTUAL=%0h  EXPECTED=%0h",
-                           txn.if_reg.ins, txn.expected_if_reg.ins);
+                if (ok) random_pass++; else random_fail++;
             end
+            if (!ok) fail++;
         end
-
         -> done;
     endtask
 
     function void report();
-        $display(
-            "\n[SB] IF_STAGE PASS=%0d FAIL=%0d RESULT=%s",
-            pass,
-            fail,
-            (fail == 0) ? "PASS" : "FAIL"
-        );
+        $display("[SB] DIRECT PASS=%0d FAIL=%0d", direct_pass, direct_fail);
+        $display("[SB] RANDOM PASS=%0d FAIL=%0d", random_pass, random_fail);
+        $display("[SB] RESULT=%s", (fail == 0) ? "PASS" : "FAIL");
     endfunction
 endclass
