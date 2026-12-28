@@ -1,0 +1,36 @@
+[*] Mở bằng: make core PROG=wave_demo && make wave TB=sw/wave_demo
+[timestart] 200000
+[size] 1500 700
+[pos] -1 -1
+*-15.500000 250000 -1 -1 -1 -1 -1 -1
+@28
+core_top.dut.u_core.clk
+core_top.dut.u_core.rst_n
+@200
+-IF
+@22
+core_top.dut.u_core.u_if_stage.pc_cur[31:0]
+core_top.dut.u_core.u_if_stage.ins_i[31:0]
+@200
+-ID
+@22
+core_top.dut.u_core.u_id_stage.u_decode.ins_i[31:0]
+@28
+core_top.dut.u_core.u_id_stage.u_hazard.need_stall
+core_top.dut.u_core.u_id_stage.u_hazard.take_jump
+core_top.dut.u_core.u_if_id_reg.if_id_flush_i
+@200
+-EX
+@22
+core_top.dut.u_core.u_ex_stage.u_alu_mux.pc_cur_i[31:0]
+@28
+core_top.dut.u_core.u_ex_stage.for_ex_a[1:0]
+core_top.dut.u_core.u_ex_stage.for_ex_b[1:0]
+@22
+core_top.dut.u_core.u_ex_stage.A[31:0]
+core_top.dut.u_core.u_ex_stage.B[31:0]
+core_top.dut.u_core.u_ex_stage.alu_result[31:0]
+@200
+-WB
+@22
+core_top.dut.u_core.u_wb_stage.wb_data[31:0]

@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="890" height="382" viewBox="0 0 890 382" font-family="DejaVu Sans Mono, Consolas, monospace" font-size="12">
+<rect width="890" height="382" fill="#ffffff"/>
+<text x="12" y="22" font-size="15" font-weight="bold" fill="#1f2328">Load-use: stall 1 chu kỳ, chèn bubble vào EX</text>
+<text x="192.0" y="55" text-anchor="middle" fill="#59636e">chu kỳ 1</text>
+<line x1="130" y1="62" x2="130" y2="372" stroke="#d1d9e0"/>
+<text x="316.0" y="55" text-anchor="middle" fill="#59636e">chu kỳ 2</text>
+<line x1="254" y1="62" x2="254" y2="372" stroke="#d1d9e0"/>
+<rect x="378" y="40" width="124" height="334" fill="#fff1c2"/>
+<text x="440.0" y="55" text-anchor="middle" fill="#59636e">chu kỳ 3</text>
+<line x1="378" y1="62" x2="378" y2="372" stroke="#d1d9e0"/>
+<text x="564.0" y="55" text-anchor="middle" fill="#59636e">chu kỳ 4</text>
+<line x1="502" y1="62" x2="502" y2="372" stroke="#d1d9e0"/>
+<text x="688.0" y="55" text-anchor="middle" fill="#59636e">chu kỳ 5</text>
+<line x1="626" y1="62" x2="626" y2="372" stroke="#d1d9e0"/>
+<text x="812.0" y="55" text-anchor="middle" fill="#59636e">chu kỳ 6</text>
+<line x1="750" y1="62" x2="750" y2="372" stroke="#d1d9e0"/>
+<text x="12" y="83" text-anchor="start" fill="#1f2328">IF</text>
+<rect x="132" y="66" width="120" height="26" rx="4" fill="#cfe3ff"/>
+<text x="192.0" y="83" text-anchor="middle" fill="#1f2328">lw a1,0(t0)</text>
+<rect x="256" y="66" width="120" height="26" rx="4" fill="#d3f2d6"/>
+<text x="316.0" y="83" text-anchor="middle" fill="#1f2328">addi a2,a1,1</text>
+<rect x="380" y="66" width="120" height="26" rx="4" fill="#ffd9c7"/>
+<text x="440.0" y="83" text-anchor="middle" fill="#1f2328">nop</text>
+<rect x="504" y="66" width="120" height="26" rx="4" fill="#ffd9c7"/>
+<text x="564.0" y="83" text-anchor="middle" fill="#1f2328">nop</text>
+<rect x="628" y="66" width="120" height="26" rx="4" fill="#e7d9ff"/>
+<text x="688.0" y="83" text-anchor="middle" fill="#1f2328">nop</text>
+<rect x="752" y="66" width="120" height="26" rx="4" fill="#ffe08a"/>
+<text x="812.0" y="83" text-anchor="middle" fill="#1f2328">nop</text>
+<text x="12" y="117" text-anchor="start" fill="#1f2328">ID</text>
+<rect x="132" y="100" width="120" height="26" rx="4" fill="#eef1f4"/>
+<text x="192.0" y="117" text-anchor="middle" fill="#59636e">nop</text>
+<rect x="256" y="100" width="120" height="26" rx="4" fill="#cfe3ff"/>
+<text x="316.0" y="117" text-anchor="middle" fill="#1f2328">lw a1,0(t0)</text>
+<rect x="380" y="100" width="120" height="26" rx="4" fill="#d3f2d6"/>
+<text x="440.0" y="117" text-anchor="middle" fill="#1f2328">addi a2,a1,1</text>
+<rect x="504" y="100" width="120" height="26" rx="4" fill="#d3f2d6"/>
+<text x="564.0" y="117" text-anchor="middle" fill="#1f2328">addi a2,a1,1</text>
+<rect x="628" y="100" width="120" height="26" rx="4" fill="#ffd9c7"/>
+<text x="688.0" y="117" text-anchor="middle" fill="#1f2328">nop</text>
+<rect x="752" y="100" width="120" height="26" rx="4" fill="#e7d9ff"/>
+<text x="812.0" y="117" text-anchor="middle" fill="#1f2328">nop</text>
+<text x="12" y="151" text-anchor="start" fill="#1f2328">EX</text>
+<rect x="132" y="134" width="120" height="26" rx="4" fill="#eef1f4"/>
+<text x="192.0" y="151" text-anchor="middle" fill="#59636e">nop</text>
+<rect x="256" y="134" width="120" height="26" rx="4" fill="#eef1f4"/>
+<text x="316.0" y="151" text-anchor="middle" fill="#59636e">nop</text>
+<rect x="380" y="134" width="120" height="26" rx="4" fill="#cfe3ff"/>
+<text x="440.0" y="151" text-anchor="middle" fill="#1f2328">lw a1,0(t0)</text>
+<rect x="504" y="134" width="120" height="26" rx="4" fill="none" stroke="#8c959f" stroke-dasharray="4 3"/>
+<text x="564.0" y="151" text-anchor="middle" fill="#59636e">bubble</text>
+<rect x="628" y="134" width="120" height="26" rx="4" fill="#d3f2d6"/>
+<text x="688.0" y="151" text-anchor="middle" fill="#1f2328">addi a2,a1,1</text>
+<rect x="752" y="134" width="120" height="26" rx="4" fill="#ffd9c7"/>
+<text x="812.0" y="151" text-anchor="middle" fill="#1f2328">nop</text>
+<text x="12" y="185" text-anchor="start" fill="#1f2328">MEM</text>
+<rect x="132" y="168" width="120" height="26" rx="4" fill="#eef1f4"/>
+<text x="192.0" y="185" text-anchor="middle" fill="#59636e">nop</text>
+<rect x="256" y="168" width="120" height="26" rx="4" fill="#eef1f4"/>
+<text x="316.0" y="185" text-anchor="middle" fill="#59636e">nop</text>
+<rect x="380" y="168" width="120" height="26" rx="4" fill="#eef1f4"/>
+<text x="440.0" y="185" text-anchor="middle" fill="#59636e">nop</text>
+<rect x="504" y="168" width="120" height="26" rx="4" fill="#cfe3ff"/>
+<text x="564.0" y="185" text-anchor="middle" fill="#1f2328">lw a1,0(t0)</text>
+<rect x="628" y="168" width="120" height="26" rx="4" fill="none" stroke="#8c959f" stroke-dasharray="4 3"/>
+<text x="688.0" y="185" text-anchor="middle" fill="#59636e">bubble</text>
+<rect x="752" y="168" width="120" height="26" rx="4" fill="#d3f2d6"/>
+<text x="812.0" y="185" text-anchor="middle" fill="#1f2328">addi a2,a1,1</text>
+<text x="12" y="219" text-anchor="start" fill="#1f2328">WB</text>
+<rect x="132" y="202" width="120" height="26" rx="4" fill="#eef1f4"/>
+<text x="192.0" y="219" text-anchor="middle" fill="#59636e">addi t0,t0,-68</text>
+<rect x="256" y="202" width="120" height="26" rx="4" fill="#eef1f4"/>
+<text x="316.0" y="219" text-anchor="middle" fill="#59636e">nop</text>
+<rect x="380" y="202" width="120" height="26" rx="4" fill="#eef1f4"/>
+<text x="440.0" y="219" text-anchor="middle" fill="#59636e">nop</text>
+<rect x="504" y="202" width="120" height="26" rx="4" fill="#eef1f4"/>
+<text x="564.0" y="219" text-anchor="middle" fill="#59636e">nop</text>
+<rect x="628" y="202" width="120" height="26" rx="4" fill="#cfe3ff"/>
+<text x="688.0" y="219" text-anchor="middle" fill="#1f2328">lw a1,0(t0)</text>
+<rect x="752" y="202" width="120" height="26" rx="4" fill="none" stroke="#8c959f" stroke-dasharray="4 3"/>
+<text x="812.0" y="219" text-anchor="middle" fill="#59636e">bubble</text>
+<text x="12" y="253" text-anchor="start" fill="#1f2328">stall</text>
+<line x1="130" y1="258" x2="254" y2="258" stroke="#0969da" stroke-width="2"/>
+<line x1="254" y1="258" x2="378" y2="258" stroke="#0969da" stroke-width="2"/>
+<line x1="378" y1="258" x2="378" y2="238" stroke="#0969da" stroke-width="2"/>
+<line x1="378" y1="238" x2="502" y2="238" stroke="#0969da" stroke-width="2"/>
+<line x1="502" y1="238" x2="502" y2="258" stroke="#0969da" stroke-width="2"/>
+<line x1="502" y1="258" x2="626" y2="258" stroke="#0969da" stroke-width="2"/>
+<line x1="626" y1="258" x2="750" y2="258" stroke="#0969da" stroke-width="2"/>
+<line x1="750" y1="258" x2="874" y2="258" stroke="#0969da" stroke-width="2"/>
+<text x="12" y="287" text-anchor="start" fill="#1f2328">nguồn rs1 (EX)</text>
+<text x="192.0" y="287" text-anchor="middle" fill="#8c959f">-</text>
+<text x="316.0" y="287" text-anchor="middle" fill="#8c959f">-</text>
+<text x="440.0" y="287" text-anchor="middle" fill="#59636e">regfile</text>
+<text x="564.0" y="287" text-anchor="middle" fill="#8c959f">-</text>
+<text x="688.0" y="287" text-anchor="middle" fill="#bc4c00">WB</text>
+<text x="812.0" y="287" text-anchor="middle" fill="#59636e">regfile</text>
+<text x="12" y="321" text-anchor="start" fill="#1f2328">ALU A</text>
+<text x="192.0" y="321" text-anchor="middle" fill="#8c959f">-</text>
+<text x="316.0" y="321" text-anchor="middle" fill="#8c959f">-</text>
+<text x="440.0" y="321" text-anchor="middle" fill="#1f2328">0x10000</text>
+<text x="564.0" y="321" text-anchor="middle" fill="#8c959f">-</text>
+<text x="688.0" y="321" text-anchor="middle" fill="#1f2328">5</text>
+<text x="812.0" y="321" text-anchor="middle" fill="#1f2328">0</text>
+<text x="12" y="355" text-anchor="start" fill="#1f2328">ALU kết quả</text>
+<text x="192.0" y="355" text-anchor="middle" fill="#8c959f">-</text>
+<text x="316.0" y="355" text-anchor="middle" fill="#8c959f">-</text>
+<text x="440.0" y="355" text-anchor="middle" fill="#1f2328">0x10000</text>
+<text x="564.0" y="355" text-anchor="middle" fill="#8c959f">-</text>
+<text x="688.0" y="355" text-anchor="middle" fill="#1f2328">6</text>
+<text x="812.0" y="355" text-anchor="middle" fill="#1f2328">0</text>
+</svg>

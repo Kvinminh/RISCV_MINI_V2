@@ -16,7 +16,7 @@ ifndef SEED
 SEED := $(shell echo $$(( $$(od -An -N2 -tu2 /dev/urandom) + 1 )))
 endif
 
-.PHONY: help all lint wave clean $(TBS) core progs riscv-tests cov formal formal-tools synth
+.PHONY: help all lint wave clean $(TBS) core progs riscv-tests cov formal formal-tools synth mutant wave-demo
 
 help:
 	@echo "make <tb>          chạy 1 TB (direct + random)"
@@ -24,6 +24,8 @@ help:
 	@echo "make core PROG=<tên>  chạy 1 chương trình trên cả SoC (sw/prog: $(PROGS))"
 	@echo "make progs         chạy hết chương trình trong sw/prog"
 	@echo "make riscv-tests   chạy bộ riscv-tests rv32ui (lần đầu cần mạng)"
+	@echo "make mutant        cài lỗi vào bản copy của RTL, kiểm tra TB có bắt được không"
+	@echo "make wave-demo     vẽ lại 3 ảnh sóng trong docs/img từ mô phỏng thật"
 	@echo "make cov           đo code coverage của RTL (15 TB + phần mềm)"
 	@echo "make formal        chứng minh hình thức bằng SymbiYosys (thư mục formal/)"
 	@echo "make synth         đo Fmax, LUT, FF trên FPGA ECP5 (PROG=<tên> nạp vào IMEM)"
@@ -68,7 +70,7 @@ lint:
 wave:
 	@[ -n "$(TB)" ] || { echo "Thiếu tên TB, ví dụ: make wave TB=alu"; exit 1; }
 	@[ -f $(B)/$(TB)/wave.vcd ] || { echo "Chưa có sóng, hãy chạy: make $(TB)"; exit 1; }
-	gtkwave $(B)/$(TB)/wave.vcd
+	gtkwave $(B)/$(TB)/wave.vcd $(wildcard docs/$(notdir $(TB)).gtkw)
 
 clean:
 	rm -rf build
@@ -186,3 +188,11 @@ pnr-%:
 	@cd $(SYN) && PATH="$(abspath $(OSS))/bin:$$PATH" nextpnr-ecp5 --85k --package CABGA756 --speed 6 --json top.json \
 	  --freq $(SYN_FREQ) --seed $* --lpf-allow-unconstrained --timing-allow-fail > pnr_$*.log 2>&1 \
 	  || { echo "LỖI ĐẶT VÀ ĐI DÂY, xem $(SYN)/pnr_$*.log"; exit 1; }
+
+# ================= Cài lỗi và ảnh sóng =================
+mutant:
+	@python3 scripts/mutant.py $(JOBS)
+
+wave-demo:
+	@$(MAKE) --no-print-directory core PROG=wave_demo
+	@python3 scripts/wave_svg.py build/sw/wave_demo docs/img
