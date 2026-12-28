@@ -34,16 +34,25 @@ import core_pkg::*;
     end
     // ============================================================
     // Read ports
+    // Đọc trùng thanh ghi WB đang ghi thì trả luôn giá trị mới (write-through).
+    // Nếu không, lệnh ở ID sẽ mang giá trị cũ sang EX mà không còn đường forward nào.
     // ============================================================
+    logic wb_valid;
+    assign wb_valid = rst_n && wb_i.reg_en && (wb_i.rd_addr != REG_ZERO);
+
     always_comb begin
         if (rs1_addr_i == REG_ZERO)
             rs1_data_o = '0;
+        else if (wb_valid && (wb_i.rd_addr == rs1_addr_i))
+            rs1_data_o = wb_i.rd_data;
         else
             rs1_data_o = mem_reg[rs1_addr_i];
 
 
         if (rs2_addr_i == REG_ZERO)
             rs2_data_o = '0;
+        else if (wb_valid && (wb_i.rd_addr == rs2_addr_i))
+            rs2_data_o = wb_i.rd_data;
         else
             rs2_data_o = mem_reg[rs2_addr_i];
     end

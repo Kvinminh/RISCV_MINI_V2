@@ -1027,8 +1027,8 @@ class regfile_test;
         // Asynchronous read ports normally see the old value
         // before the active write edge.
         direct_check(
-            "VR-F02-4_BEFORE_WRITE",
-            vif.rs1_data, 32'h12345678
+            "VR-F02-4_WRITE_THROUGH",
+            vif.rs1_data, 32'h87654321
         );
 
         @(posedge vif.clk);

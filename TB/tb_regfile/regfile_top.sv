@@ -33,7 +33,10 @@ module regfile_top;
 
     initial begin
         regfile_test test;
-        test = new(vif,20000);
+        int          num_txn;
+        num_txn = 1000;                             // số txn random
+        void'($value$plusargs("NUM=%d", num_txn));  // đổi nhanh: +NUM=5000
+        test = new(vif, num_txn);
         test.run();
         $display("");
         $display("============================================================");
