@@ -1,32 +1,35 @@
 class mem_stage_drv;
+
     virtual mem_stage_if.DRV vif;
     mailbox #(mem_stage_txn) gen2drv;
-    int num_txn;
 
-    function new(
-            virtual mem_stage_if.DRV vif,
-            mailbox #(mem_stage_txn) gen2drv,
-            int num_txn
-    );
-        this.vif = vif;
+    function new(virtual mem_stage_if.DRV vif,
+                 mailbox #(mem_stage_txn) gen2drv);
+        this.vif     = vif;
         this.gen2drv = gen2drv;
-        this.num_txn = num_txn;
     endfunction
 
+    // Đưa interface về trạng thái nghỉ
     task reset();
-        vif.reg_mem = '0;
-        vif.sram_rdata = '0;
-        vif.uart_rdata = '0;
+        vif.drv_cb.valid <= 1'b0;
+        vif.drv_cb.reg_mem <= '0;
+        vif.drv_cb.sram_rdata <= '0;
+        vif.drv_cb.uart_rdata <= '0;
+        repeat (3) @(vif.drv_cb);
     endtask
 
+    // Mỗi clock 1 txn. Driver không cần biết txn là direct hay random
     task run();
-        mem_stage_txn t;
-        repeat(num_txn) begin
-        gen2drv.get(t);
-        @(negedge vif.clk);
-            vif.reg_mem = t.reg_mem;
-            vif.sram_rdata = t.sram_rdata;
-            vif.uart_rdata = t.uart_rdata;
+        mem_stage_txn txn;
+        forever begin
+            @(vif.drv_cb);     // chờ clock TRƯỚC rồi mới drive, txn đầu không bị rơi
+            if (gen2drv.try_get(txn) > 0) begin
+                vif.drv_cb.valid <= 1'b1;
+                vif.drv_cb.reg_mem <= txn.reg_mem;
+                vif.drv_cb.sram_rdata <= txn.sram_rdata;
+                vif.drv_cb.uart_rdata <= txn.uart_rdata;
+            end
+            else vif.drv_cb.valid <= 1'b0;     // hết txn thì nghỉ
         end
     endtask
 endclass

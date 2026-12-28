@@ -1,29 +1,33 @@
-// import mem_stage_pkg::*;
-
 class mem_stage_env;
-    // alu_ref_model      alu_r;
-    mem_stage_ref       mem_r;
-    mem_stage_agt      agents;
-    mem_stage_sb scoreboard;   // chứa ref_model bên trong
-    mem_stage_cov   coverage;
-    // mem_stage_ref ref;
-    //int num_txn;
+
+    mem_stage_agt    agents;
+    mem_stage_sb  scoreboard;     // chứa ref_model bên trong
+    mem_stage_cov        coverage;
+
     function new(virtual mem_stage_if vif, int num_txn);
         agents     = new(vif, num_txn);
-        scoreboard = new(mem_r,agents.mon2sb,num_txn);
+        scoreboard = new(agents.mon2sb, agents.gen2sb);
         coverage   = new(agents.mon2cov);
     endfunction
 
     task run();
+        agents.generator.build();
+        scoreboard.num_txn = agents.generator.total();
+        if (scoreboard.num_txn == 0) $fatal(1, "[ENV] khong co txn nao de chay");
+
+        agents.driver.reset();
+
         fork
             agents.run();
-            scoreboard.run();
             coverage.run();
         join_none
 
-        @(scoreboard.done);   // scoreboard xử lý đủ num_txn
-        #1;                   // chờ coverage sample nốt
+        scoreboard.run();                                     // tự xong khi đủ num_txn
+        wait (coverage.sample_cnt == scoreboard.num_txn);     // chờ coverage sample nốt
+    endtask
+
+    function void report();
         scoreboard.report();
         coverage.report();
-    endtask
+    endfunction
 endclass
