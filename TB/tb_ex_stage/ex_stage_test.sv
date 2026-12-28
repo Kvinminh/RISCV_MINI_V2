@@ -126,10 +126,12 @@ class ex_stage_test;
         direct_op("VF-F06-12_ORI",   ALU_ITYPE, 0, 3'b110, ALU_OR,  32'h0000_0015);
         direct_op("VF-F06-13_ANDI",  ALU_ITYPE, 0, 3'b111, ALU_AND, 32'h0000_0001);
         direct_op("VF-F06-14_ADDR",  ALU_ADD_SUB, 1, 3'b111, ALU_ADD, 32'h0000_0033);  // load/store: f3, f7 bị bỏ qua
-        // RTL chưa làm 3 phép này nên ra 0 (giống VR-F02-39 của tb_alu)
-        direct_op("VF-F06-15_SLT_CHUA_LAM",  ALU_RTYPE, 0, 3'b010, ALU_SLT,  32'h0);
-        direct_op("VF-F06-16_SLTU_CHUA_LAM", ALU_RTYPE, 0, 3'b011, ALU_SLTU, 32'h0);
-        direct_op("VF-F06-17_SRA_CHUA_LAM",  ALU_RTYPE, 1, 3'b101, ALU_SRA,  32'h0);
+        direct_op("VF-F06-15_SLT",   ALU_RTYPE, 0, 3'b010, ALU_SLT,  32'h1);           // 0x11 < 0x22
+        direct_op("VF-F06-16_SLTU",  ALU_RTYPE, 0, 3'b011, ALU_SLTU, 32'h1);
+        direct_op("VF-F06-17_SRA",   ALU_RTYPE, 1, 3'b101, ALU_SRA,  32'h4);           // 0x11 >>> 2
+        direct_op("VF-F06-18_SLTI",  ALU_ITYPE, 0, 3'b010, ALU_SLT,  32'h0);           // 0x11 < 0x05 sai
+        direct_op("VF-F06-19_SLTIU", ALU_ITYPE, 0, 3'b011, ALU_SLTU, 32'h0);
+        direct_op("VF-F06-20_SRAI",  ALU_ITYPE, 1, 3'b101, ALU_SRA,  32'h0);           // 0x11 >>> 5
     endfunction
 
     function void build_direct_tests();

@@ -25,10 +25,11 @@ class alu_txn;
     bit                   has_direct = 0;
     logic [XLEN-1:0]      direct_alu;
 
-    // Chỉ random các phép RTL đã làm. SLT/SLTU/SRA để direct test kiểm tra
+    // Mã ngoài enum để direct test kiểm tra
     constraint c_alu {
         alu_ctrl inside {ALU_ADD, ALU_SUB, ALU_SLL, ALU_XOR,
-                         ALU_SRL, ALU_OR, ALU_AND};
+                         ALU_SRL, ALU_OR, ALU_AND,
+                         ALU_SLT, ALU_SLTU, ALU_SRA};
     }
 
     constraint c_A_val {

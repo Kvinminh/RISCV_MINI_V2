@@ -19,8 +19,10 @@ class alu_cov;
             bins xor_ = {ALU_XOR};
             bins sll  = {ALU_SLL};
             bins srl  = {ALU_SRL};
-            // VR-F02-39: các phép chưa làm / ngoài enum, output phải = 0
-            bins chua_lam  = {ALU_SLT, ALU_SLTU, ALU_SRA};
+            bins slt  = {ALU_SLT};
+            bins sltu = {ALU_SLTU};
+            bins sra  = {ALU_SRA};
+            // VR-F02-39: ngoài enum, output phải = 0
             bins ngoai_enum = {[4'd10:4'd15]};
         }
     endgroup
@@ -144,7 +146,7 @@ class alu_cov;
         option.per_instance = 1;
 
         cp_shamt_low : coverpoint txn.B[4:0]
-            iff (txn.alu_ctrl inside {ALU_SLL, ALU_SRL}) {
+            iff (txn.alu_ctrl inside {ALU_SLL, ALU_SRL, ALU_SRA}) {
             bins zero  = {0};
             bins one   = {1};
             bins two   = {2};
@@ -153,22 +155,23 @@ class alu_cov;
         }
 
         cp_shamt_high : coverpoint (txn.B[31:5] != 0)
-            iff (txn.alu_ctrl inside {ALU_SLL, ALU_SRL}) {
+            iff (txn.alu_ctrl inside {ALU_SLL, ALU_SRL, ALU_SRA}) {
             bins zero_high    = {0};
             bins nonzero_high = {1};
         }
 
         cp_shift_op : coverpoint txn.alu_ctrl
-            iff (txn.alu_ctrl inside {ALU_SLL, ALU_SRL}) {
+            iff (txn.alu_ctrl inside {ALU_SLL, ALU_SRL, ALU_SRA}) {
             bins sll = {ALU_SLL};
             bins srl = {ALU_SRL};
+            bins sra = {ALU_SRA};
         }
 
         x_shamt_mask : cross
             cp_shift_op, cp_shamt_low, cp_shamt_high;
 
         cp_shift_a_sign : coverpoint txn.A[31]
-            iff (txn.alu_ctrl inside {ALU_SLL, ALU_SRL}) {
+            iff (txn.alu_ctrl inside {ALU_SLL, ALU_SRL, ALU_SRA}) {
             bins msb_zero = {0};
             bins msb_one  = {1};
         }
@@ -237,6 +240,9 @@ class alu_cov;
             bins xor_ = {ALU_XOR};
             bins sll  = {ALU_SLL};
             bins srl  = {ALU_SRL};
+            bins slt  = {ALU_SLT};
+            bins sltu = {ALU_SLTU};
+            bins sra  = {ALU_SRA};
         }
 
         cp_res_zero : coverpoint (txn.alu == 32'h00000000) {

@@ -15,7 +15,6 @@ class alu_sb;
         this.mon2sb = mon2sb;
         this.gen2sb = gen2sb;
         ref_m = new();
-        ref_m.co_slt_sra = 0;      // RTL chưa làm SLT/SLTU/SRA
     endfunction
 
     // So 1 txn, trả về 1 nếu đúng hết

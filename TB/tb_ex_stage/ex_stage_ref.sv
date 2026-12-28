@@ -5,7 +5,6 @@ class ex_stage_ref;
 
     function new();
         alu_m = new();
-        alu_m.co_slt_sra = 0;      // RTL chưa làm SLT/SLTU/SRA. Làm xong thì đổi thành 1
     endfunction
 
     // Toán hạng sau forward: MEM thắng WB, x0 không forward

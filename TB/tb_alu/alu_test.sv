@@ -159,12 +159,24 @@ class alu_test;
         // VR-F02-39
         direct_apply("VR-F02-39_INVALID", alu_ctrl_e'('1),
                      a, b, 32'h00000000);
-        direct_apply("VR-F02-39_SLT", ALU_SLT,
-                     a, b, 32'h00000000);
-        direct_apply("VR-F02-39_SLTU", ALU_SLTU,
-                     a, b, 32'h00000000);
-        direct_apply("VR-F02-39_SRA", ALU_SRA,
-                     a, b, 32'h00000000);
+    endfunction
+
+    // VR-F02-40..42: so sánh và dịch số học, KQ viết tay
+    function void direct_slt_sra();
+        direct_apply("VR-F02-40_SLT_NEG_POS",   ALU_SLT,  32'hFFFF_FFFF, 32'h0000_0001, 32'd1);
+        direct_apply("VR-F02-40_SLT_POS_NEG",   ALU_SLT,  32'h0000_0001, 32'hFFFF_FFFF, 32'd0);
+        direct_apply("VR-F02-40_SLT_MIN_MAX",   ALU_SLT,  32'h8000_0000, 32'h7FFF_FFFF, 32'd1);
+        direct_apply("VR-F02-40_SLT_MAX_MIN",   ALU_SLT,  32'h7FFF_FFFF, 32'h8000_0000, 32'd0);
+        direct_apply("VR-F02-40_SLT_EQ",        ALU_SLT,  32'h8000_0000, 32'h8000_0000, 32'd0);
+        direct_apply("VR-F02-41_SLTU_BIG_1",    ALU_SLTU, 32'hFFFF_FFFF, 32'h0000_0001, 32'd0);
+        direct_apply("VR-F02-41_SLTU_1_BIG",    ALU_SLTU, 32'h0000_0001, 32'hFFFF_FFFF, 32'd1);
+        direct_apply("VR-F02-41_SLTU_0_1",      ALU_SLTU, 32'h0000_0000, 32'h0000_0001, 32'd1);
+        direct_apply("VR-F02-41_SLTU_EQ",       ALU_SLTU, 32'hFFFF_FFFF, 32'hFFFF_FFFF, 32'd0);
+        direct_apply("VR-F02-42_SRA_NEG",       ALU_SRA,  32'h8000_0000, 32'd4,         32'hF800_0000);
+        direct_apply("VR-F02-42_SRA_POS",       ALU_SRA,  32'h7FFF_FFFF, 32'd4,         32'h07FF_FFFF);
+        direct_apply("VR-F02-42_SRA_0",         ALU_SRA,  32'h8000_0001, 32'd0,         32'h8000_0001);
+        direct_apply("VR-F02-42_SRA_31",        ALU_SRA,  32'h8000_0000, 32'd31,        32'hFFFF_FFFF);
+        direct_apply("VR-F02-42_SRA_MASK",      ALU_SRA,  32'h8000_0000, 32'h0000_0021, 32'hC000_0000);
     endfunction
 
     function void build_direct_tests();
@@ -172,6 +184,7 @@ class alu_test;
         direct_logic();
         direct_shift();
         direct_walking_one();
+        direct_slt_sra();
         direct_default();
     endfunction
 
