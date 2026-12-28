@@ -1,4 +1,4 @@
-// Đường STORE của MEM: lsu_ctrl + addres_decodet + store_unit
+// Đường STORE của MEM: lsu_ctrl + address_decoder + store_unit
 module lsu_store
     import isa_pkg::*;
     import ctrl_pkg::*;
@@ -23,7 +23,7 @@ module lsu_store
         .mask_o       (mask)
     );
 
-    addres_decodet u_addres_decodet (
+    address_decoder u_address_decoder (
         .alu_result_i (addr),
         .mem_re       (mem_re),
         .mem_wri      (mem_wri),

@@ -1,4 +1,4 @@
-// Đường LOAD của MEM: lsu_ctrl + addres_decodet + read_data_mux + load_unit
+// Đường LOAD của MEM: lsu_ctrl + address_decoder + read_data_mux + load_unit
 module lsu_load
     import isa_pkg::*;
     import ctrl_pkg::*;
@@ -22,7 +22,7 @@ module lsu_load
         .mask_o       (mask)
     );
 
-    addres_decodet u_addres_decodet (
+    address_decoder u_address_decoder (
         .alu_result_i (addr),
         .mem_re       (mem_re),
         .mem_wri      (mem_wri),

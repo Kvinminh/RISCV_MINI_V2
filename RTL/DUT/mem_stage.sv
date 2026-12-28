@@ -34,7 +34,7 @@ module mem_stage
     // =========================================================
     // 1. Address Decoder
     // =========================================================
-    addres_decodet u_addres_decodet (
+    address_decoder u_address_decoder (
         .alu_result_i (reg_mem_i.alu),
         .mem_re       (reg_mem_i.mem_ctrl.dmem_re),
         .mem_wri      (reg_mem_i.mem_ctrl.dmem_wri),

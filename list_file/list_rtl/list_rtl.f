@@ -29,7 +29,7 @@ RTL/DUT/ex_stage.sv
 RTL/CORE/PIPELINE/ex_mem_reg.sv
 //mem stage
 RTL/CORE/MEM_STAGE/lsu_control.sv
-RTL/CORE/MEM_STAGE/address_decodet.sv
+RTL/CORE/MEM_STAGE/address_decoder.sv
 RTL/CORE/MEM_STAGE/store_unit.sv
 RTL/CORE/MEM_STAGE/read_data_mux.sv
 RTL/CORE/MEM_STAGE/load_unit.sv

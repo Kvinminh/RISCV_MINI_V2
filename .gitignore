@@ -5,3 +5,10 @@ obj_dir/
 build/
 third_party/
 __pycache__/
+
+# file riêng trên máy
+.vscode/
+TB/1
+backup_*.tar.gz
+list_file/list_rtl/list_core.f
+list_file/list_rtl/list_tb_alu.f
