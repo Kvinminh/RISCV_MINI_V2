@@ -1,0 +1,33 @@
+class lsu_load_env;
+
+    lsu_load_agt    agents;
+    lsu_load_sb  scoreboard;     // chứa ref_model bên trong
+    lsu_load_cov        coverage;
+
+    function new(virtual lsu_load_if vif, int num_txn);
+        agents     = new(vif, num_txn);
+        scoreboard = new(agents.mon2sb, agents.gen2sb);
+        coverage   = new(agents.mon2cov);
+    endfunction
+
+    task run();
+        agents.generator.build();
+        scoreboard.num_txn = agents.generator.total();
+        if (scoreboard.num_txn == 0) $fatal(1, "[ENV] khong co txn nao de chay");
+
+        agents.driver.reset();
+
+        fork
+            agents.run();
+            coverage.run();
+        join_none
+
+        scoreboard.run();                                     // tự xong khi đủ num_txn
+        wait (coverage.sample_cnt == scoreboard.num_txn);     // chờ coverage sample nốt
+    endtask
+
+    function void report();
+        scoreboard.report();
+        coverage.report();
+    endfunction
+endclass
