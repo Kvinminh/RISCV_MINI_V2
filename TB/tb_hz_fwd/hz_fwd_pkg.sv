@@ -1,5 +1,8 @@
-// hz_fwd_pkg.sv
+`timescale 1ns/1ps
 package hz_fwd_pkg;
+  import isa_pkg::*;
+  import ctrl_pkg::*;
+  import core_pkg::*;
 
   `include "hz_fwd_txn.sv"
   `include "hz_fwd_ref.sv"
@@ -10,6 +13,6 @@ package hz_fwd_pkg;
   `include "hz_fwd_cov.sv"
   `include "hz_fwd_agt.sv"
   `include "hz_fwd_env.sv"
-  `include "hz_fwd_tests.sv"
+  `include "hz_fwd_test.sv"
 
 endpackage

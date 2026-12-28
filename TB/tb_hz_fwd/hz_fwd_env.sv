@@ -1,26 +1,33 @@
-// import hz_fwd_pkg::*;
-
 class hz_fwd_env;
-  hz_fwd_agt      agents;
-  hz_fwd_sb scoreboard;   // chứa ref_model bên trong
-  hz_fwd_cov   coverage;
+
+    hz_fwd_agt    agents;
+    hz_fwd_sb  scoreboard;     // chứa ref_model bên trong
+    hz_fwd_cov        coverage;
 
     function new(virtual hz_fwd_if vif, int num_txn);
         agents     = new(vif, num_txn);
-        scoreboard = new(agents.mon2sb,num_txn);
-        coverage   = new(agents.mon2cov,num_txn);
+        scoreboard = new(agents.mon2sb, agents.gen2sb);
+        coverage   = new(agents.mon2cov);
     endfunction
 
     task run();
+        agents.generator.build();
+        scoreboard.num_txn = agents.generator.total();
+        if (scoreboard.num_txn == 0) $fatal(1, "[ENV] khong co txn nao de chay");
+
+        agents.driver.reset();
+
         fork
             agents.run();
-            scoreboard.run();
             coverage.run();
         join_none
 
-        @(scoreboard.done);   // scoreboard xử lý đủ num_txn
-        #1;                   // chờ coverage sample nốt
+        scoreboard.run();                                     // tự xong khi đủ num_txn
+        wait (coverage.sample_cnt == scoreboard.num_txn);     // chờ coverage sample nốt
+    endtask
+
+    function void report();
         scoreboard.report();
         coverage.report();
-    endtask
+    endfunction
 endclass
