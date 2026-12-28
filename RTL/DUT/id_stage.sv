@@ -32,9 +32,8 @@ import core_pkg::*;
     logic f7_5;
     assign f7_5 = reg_id_i.ins[30];
 
-    b_type_f3_e f3_br;
-    assign f3_br = b_type_f3_e'(reg_id_i.ins[14:12]);
-
+    f3_e f3_br;
+    assign f3_br = f3_e'(reg_id_i.ins[14:12]);
     //=========================================================
     // decode
     //=========================================================
@@ -81,7 +80,8 @@ import core_pkg::*;
     //=========================================================
 
     hzd_ctrl_t hzd_ctrl;
-    hazzard u_hazzard(
+    logic      br_taken;      // br_compare tạo ra, hazard và jump_o dùng
+    hazard u_hazard(
         .rs1_addr_i(rs1_addr),
         .rs2_addr_i(rs2_addr),
         .rs1_used_i(rs1_used),
@@ -102,14 +102,14 @@ import core_pkg::*;
     //=========================================================
     // forward_id
     //=========================================================
-    logic [1:0] for_id_a,for_id_b;
+    for_sel_e for_id_a,for_id_b;
 
     forward_id u_forward_id(
         .rs1_addr_i(rs1_addr),
         .rs2_addr_i(rs2_addr),
         .for_info_ex_i(for_info_ex_i),
         .for_info_mem_i(for_info_mem_i),
-        .for_info_wb_i(for_info_wb),
+        .for_info_wb_i(for_info_wb_i),
         .for_id_a_o(for_id_a),
         .for_id_b_o(for_id_b)
     );
@@ -137,8 +137,6 @@ import core_pkg::*;
     //=========================================================
     // br_compare
     //=========================================================
-    logic br_taken;
-
     br_compare u_br_compare(
         .compare_a_i(compare_a),
         .compare_b_i(compare_b),
@@ -162,6 +160,7 @@ import core_pkg::*;
        
         .alu_ex_i(alu_ex_i),
         .alu_mem_i(alu_mem_i),
+        .alu_wb_i(alu_wb_i),
         .for_id_a_i(for_id_a),
         .addr_jump_pc_a_o(addr_jump_pc_a),
         .addr_jump_pc_b_o(addr_jump_pc_b)
@@ -177,6 +176,7 @@ import core_pkg::*;
     addr_jump_pc u_addr_jump_pc(
         .addr_jump_pc_a_i(addr_jump_pc_a),
         .addr_jump_pc_b_i(addr_jump_pc_b),
+        .jalr_i(deco.jalr_en),
         .pc_jump_o(pc_jump)
     );
     
@@ -196,7 +196,7 @@ import core_pkg::*;
 
 
     always_comb begin : pack_id_reg_i
-        id_reg_i.f3 = f3;
+        id_reg_i.f3 = f3_e'(f3);
         id_reg_i.f7_5 = f7_5;
 
         id_reg_i.pc_cur = reg_id_i.pc_cur;

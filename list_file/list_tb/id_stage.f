@@ -1,0 +1,9 @@
++incdir+TB/tb_decode
++incdir+TB/tb_immgen
++incdir+TB/tb_hz_fwd
++incdir+TB/tb_br_jump
++incdir+TB/tb_id_stage
+TB/tb_id_stage/id_stage_if.sv
+TB/tb_id_stage/id_stage_pkg.sv
+TB/tb_id_stage/id_stage_assert.sv
+TB/tb_id_stage/id_stage_top.sv
