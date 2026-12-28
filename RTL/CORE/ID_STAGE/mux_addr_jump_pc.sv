@@ -10,6 +10,7 @@ module mux_addr_jump_adder
 
     input   logic [XLEN-1:0]        alu_ex_i,
     input   logic [XLEN-1:0]        alu_mem_i,
+    input   logic [XLEN-1:0]        alu_wb_i,
     input   for_sel_e                for_id_a_i,  // dùng chung kết quả từ forward_id
 
     output logic [XLEN-1:0] addr_jump_pc_a_o,
@@ -22,6 +23,7 @@ module mux_addr_jump_adder
         case (for_id_a_i)
             RD_DATA_EX  : rs1_data_fwd = alu_ex_i;
             RD_DATA_MEM : rs1_data_fwd = alu_mem_i;
+            RD_DATA_WB  : rs1_data_fwd = alu_wb_i;
             default: rs1_data_fwd = rs1_data_i;   // RS_ID
         endcase
     end
@@ -29,5 +31,4 @@ module mux_addr_jump_adder
     // JALR dùng rs1 (đã forward), JAL/branch dùng PC
     assign addr_jump_pc_a_o = jalr_i ? rs1_data_fwd : pc_cur_i;
     assign addr_jump_pc_b_o = imm_out_i;
-
 endmodule

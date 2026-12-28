@@ -23,7 +23,7 @@ import isa_pkg::*;
             RD_DATA_EX  : compare_a_o = alu_ex_i;
             RD_DATA_MEM : compare_a_o = alu_mem_i;
             RD_DATA_WB  : compare_a_o = alu_wb_i;
-            default     : compare_a_o = 'x;  // không được xảy ra, để lộ lỗi nếu có
+            default     : compare_a_o = '0;  // không được xảy ra, để lộ lỗi nếu có
         endcase
     end
 
@@ -33,7 +33,7 @@ import isa_pkg::*;
             RD_DATA_EX  : compare_b_o = alu_ex_i;
             RD_DATA_MEM : compare_b_o = alu_mem_i;
             RD_DATA_WB  : compare_b_o = alu_wb_i;
-            default     : compare_b_o = 'x;
+            default     : compare_b_o = '0;
         endcase
     end
 
