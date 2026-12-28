@@ -1,35 +1,33 @@
-
-
 class immgen_drv;
+
     virtual immgen_if.DRV vif;
     mailbox #(immgen_txn) gen2drv;
-    int num_txn;
 
-    function new(
-                virtual immgen_if.DRV vif,
-                mailbox #(immgen_txn) gen2drv,
-                int num_txn
-    );
-        this.vif = vif;
+    function new(virtual immgen_if.DRV vif,
+                 mailbox #(immgen_txn) gen2drv);
+        this.vif     = vif;
         this.gen2drv = gen2drv;
-        this.num_txn = num_txn;
     endfunction
 
-
+    // Đưa interface về trạng thái nghỉ
     task reset();
-        vif.ins = '0;
-        vif.imm_sel  = immgen_sel_e'(0);
-        repeat(3) @(negedge vif.clk);
+        vif.drv_cb.valid <= 1'b0;
+        vif.drv_cb.ins <= '0;
+        vif.drv_cb.imm_sel <= immgen_sel_e'(0);
+        repeat (3) @(vif.drv_cb);
     endtask
 
-
+    // Mỗi clock 1 txn. Driver không cần biết txn là direct hay random
     task run();
         immgen_txn txn;
-        repeat(num_txn) begin 
-            gen2drv.get(txn);
-            @(negedge vif.clk);
-            vif.ins = txn.ins;
-            vif.imm_sel = txn.imm_sel;
+        forever begin
+            @(vif.drv_cb);     // chờ clock TRƯỚC rồi mới drive, txn đầu không bị rơi
+            if (gen2drv.try_get(txn) > 0) begin
+                vif.drv_cb.valid <= 1'b1;
+                vif.drv_cb.ins <= txn.ins;
+                vif.drv_cb.imm_sel <= txn.imm_sel;
+            end
+            else vif.drv_cb.valid <= 1'b0;     // hết txn thì nghỉ
         end
     endtask
 endclass

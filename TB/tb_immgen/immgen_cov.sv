@@ -1,152 +1,90 @@
 class immgen_cov;
 
     mailbox #(immgen_txn) mon2cov;
+
     int  sample_cnt = 0;
     real goal = 90.0;
 
-    // Đổi opcode thành index format: 0=I, 1=S, 2=B, 3=U, 4=J, 5=không hợp lệ
-    static function automatic int opc2fmt(logic [6:0] opc);
-        case (opc)
-            7'b0010011, 7'b0000011, 7'b1100111: return 0; // OP-IMM, LOAD, JALR
-            7'b0100011:                         return 1; // STORE
-            7'b1100011:                         return 2; // BRANCH
-            7'b0110111, 7'b0010111:             return 3; // LUI, AUIPC
-            7'b1101111:                         return 4; // JAL
-            default:                            return 5;
-        endcase
-    endfunction
-
-    // ------------------------------------------------------------
-    // Covergroup 1: format (imm_sel có khớp với opcode không)
-    // ------------------------------------------------------------
-    covergroup cg_immgen_fmt with function sample(immgen_txn txn, int fmt_opc, bit fmt_match);
+    // CG-01: đủ 5 format và đủ opcode
+    covergroup cg_fmt with function sample(immgen_txn txn);
         option.per_instance = 1;
-
-        cp_imm_sel: coverpoint txn.imm_sel {
-            bins i_type = {IMMGEN_I};
-            bins s_type = {IMMGEN_S};
-            bins b_type = {IMMGEN_B};
-            bins u_type = {IMMGEN_U};
-            bins j_type = {IMMGEN_J};
+        cp_sel : coverpoint txn.imm_sel {
+            bins i_type = {IMMGEN_I}; bins s_type = {IMMGEN_S}; bins b_type = {IMMGEN_B};
+            bins u_type = {IMMGEN_U}; bins j_type = {IMMGEN_J};
         }
-
-        cp_opc_fmt: coverpoint fmt_opc {
-            bins i_ops = {0};
-            bins s_ops = {1};
-            bins b_ops = {2};
-            bins u_ops = {3};
-            bins j_ops = {4};
-            illegal_bins bad_opc = {5};   // opcode không thuộc 5 format
-        }
-
-        // Mỗi lần sample, imm_sel phải khớp với opcode.
-        // Mismatch là illegal, nên tb sinh sai sẽ báo lỗi ngay.
-        cp_match: coverpoint fmt_match {
-            bins match    = {1};
-            illegal_bins mismatch = {0};
+        cp_opcode : coverpoint txn.ins[6:0] {
+            bins op_imm = {OPCODE_OP_IMM}; bins load = {OPCODE_LOAD}; bins jalr = {OPCODE_JALR};
+            bins store = {OPCODE_STORE}; bins branch = {OPCODE_BRANCH}; bins jal = {OPCODE_JAL};
+            bins lui = {OPCODE_LUI}; bins auipc = {OPCODE_AUIPC};
         }
     endgroup
 
-    // ------------------------------------------------------------
-    // Covergroup 2: giá trị (dấu và imm_out)
-    // ------------------------------------------------------------
-    covergroup cg_immgen_val with function sample(immgen_txn txn);
+    // CG-02: giá trị imm, mỗi format có đủ âm / dương / toàn 0 / toàn 1
+    covergroup cg_val with function sample(immgen_txn txn);
         option.per_instance = 1;
-
-        cp_imm_sel: coverpoint txn.imm_sel {
-            bins i_type = {IMMGEN_I};
-            bins s_type = {IMMGEN_S};
-            bins b_type = {IMMGEN_B};
-            bins u_type = {IMMGEN_U};
-            bins j_type = {IMMGEN_J};
+        cp_sel : coverpoint txn.imm_sel {
+            bins i_type = {IMMGEN_I}; bins s_type = {IMMGEN_S}; bins b_type = {IMMGEN_B};
+            bins u_type = {IMMGEN_U}; bins j_type = {IMMGEN_J};
         }
-
-        cp_sign: coverpoint txn.ins[31] {
-            bins neg = {1'b1};
-            bins pos = {1'b0};
+        cp_sign : coverpoint txn.ins[31] { bins pos = {0}; bins neg = {1}; }
+        cp_field : coverpoint txn.ins[31:7] {
+            bins all0 = {25'h0}; bins all1 = {25'h1FF_FFFF};
+            bins other = {[25'h1:25'h1FF_FFFE]};
         }
-
-        cp_imm_out: coverpoint txn.imm_out {
-            bins zero      = {32'h0000_0000};
-            bins all_ones  = {32'hFFFF_FFFF};
-            bins pos_small = {[32'd1 : 32'd255]};
-            bins pos_large = {[32'd256 : 32'h7FFF_FFFF]};
-            bins neg       = {[32'h8000_0000 : 32'hFFFF_FFFE]};
+        cp_out : coverpoint txn.out.imm_out {
+            bins zero      = {32'h0};
+            bins minus     = {[32'hFFFF_FFFE:32'hFFFF_FFFF]};
+            bins pos_small = {[32'd1:32'd255]};
+            bins pos_large = {[32'd256:32'h7FFF_FFFF]};
+            bins neg       = {[32'h8000_0000:32'hFFFF_FFFD]};
         }
-
-        // Mỗi format phải có cả dấu âm lẫn dương để kiểm tra sign-extend
-        cx_sel_sign: cross cp_imm_sel, cp_sign;
+        x_sel_sign  : cross cp_sel, cp_sign;
+        x_sel_field : cross cp_sel, cp_field;
     endgroup
 
     function new(mailbox #(immgen_txn) mon2cov);
         this.mon2cov = mon2cov;
-        cg_immgen_fmt = new();
-        cg_immgen_val = new();
+        cg_fmt = new();
+        cg_val = new();
     endfunction
 
-    function void sample_txn(immgen_txn txn);
-        int  fmt_opc;
-        bit  fmt_match;
-
-        fmt_opc   = opc2fmt(txn.ins[6:0]);
-        fmt_match = (fmt_opc == int'(txn.imm_sel));
-
-        cg_immgen_fmt.sample(txn, fmt_opc, fmt_match);
-        cg_immgen_val.sample(txn);
+    function void sample_all(immgen_txn txn);
+        cg_fmt.sample(txn);
+        cg_val.sample(txn);
         sample_cnt++;
     endfunction
 
+    // Nhận txn từ monitor
     task run();
         immgen_txn txn;
         forever begin
             mon2cov.get(txn);
-            sample_txn(txn);
+            sample_all(txn);
         end
     endtask
 
-    function void print_item(string id, string name, real cov);
-        $display("  %-8s %-18s : %6.2f%%", id, name, cov);
-    endfunction
-
     function void report();
-        real   cov_fmt, cov_val, total;
-        real   cov_arr[2];
+        real   c[2];
         string names[2];
-        string status;
-        int    n_pass;
+        real   total;
 
-        cov_fmt = cg_immgen_fmt.get_inst_coverage();
-        cov_val = cg_immgen_val.get_inst_coverage();
+        names[0] = "cg_fmt"; c[0] = cg_fmt.get_inst_coverage();
+        names[1] = "cg_val"; c[1] = cg_val.get_inst_coverage();
 
-        cov_arr = '{cov_fmt, cov_val};
-        names   = '{"cg_immgen_fmt", "cg_immgen_val"};
-        total   = (cov_fmt + cov_val) / 2.0;
-        n_pass  = 0;
-
+        total = 0;
         $display("==================================================");
-        $display("           IMMGEN FUNCTIONAL COVERAGE REPORT");
+        $display("          IMMGEN FUNCTIONAL COVERAGE REPORT");
         $display("==================================================");
         $display("  Transactions sampled : %0d", sample_cnt);
         $display("--------------------------------------------------");
-        $display("  %-8s %-18s %8s", "ID", "COVERGROUP", "COV(%)");
-        $display("--------------------------------------------------");
-
         for (int i = 0; i < 2; i++) begin
-            if (cov_arr[i] >= goal) begin
-                status = "PASS";
-                n_pass++;
-            end
-            else
-                status = "FAIL";
-            print_item($sformatf("IG-%02d", i+1), names[i], cov_arr[i]);
-            $display("           status: %s", status);
+            $display("  IMMGEN-%02d %-20s : %6.2f%%", i + 1, names[i], c[i]);
+            total += c[i];
         end
-
+        total = total / 2.0;
         $display("--------------------------------------------------");
-        $display("  Covergroups passed   : %0d / 2", n_pass);
-        $display("  TOTAL (average)      : %6.2f%% (goal %0.1f%%)", total, goal);
-        $display("  RESULT               : %s", (total >= goal) ? "PASS" : "FAIL");
+        $display("  TOTAL (average) : %6.2f%% (goal %0.1f%%)", total, goal);
+        $display("  RESULT          : %s", (total >= goal) ? "PASS" : "FAIL");
         $display("==================================================");
     endfunction
-
 endclass

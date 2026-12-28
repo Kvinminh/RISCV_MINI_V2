@@ -1,5 +1,8 @@
-// immgen_pkg.sv
+`timescale 1ns/1ps
 package immgen_pkg;
+  import isa_pkg::*;
+  import ctrl_pkg::*;
+  import core_pkg::*;
 
   `include "immgen_txn.sv"
   `include "immgen_ref.sv"

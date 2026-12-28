@@ -1,98 +1,88 @@
 class immgen_gene;
 
-    mailbox #(immgen_txn) gen2drv;
-    int num_txn;
-    int n = num_txn/5;
-    event done;
-    
-    function new(mailbox #(immgen_txn) gen2drv, int num_txn);
+    // Kịch bản random
+    typedef enum int {
+        SC_RAND,      // format và imm bất kỳ
+        SC_NEG,       // imm âm
+        SC_POS,       // imm dương
+        SC_ONES,      // mọi bit imm = 1
+        SC_ZERO       // mọi bit imm = 0
+    } sc_e;
+
+    mailbox #(immgen_txn) gen2drv;    // sang driver
+    mailbox #(immgen_txn) gen2sb;     // bản sao sang scoreboard (mang theo KQ viết tay)
+
+    immgen_txn direct_q[$];           // txn viết tay, test nạp vào
+    immgen_txn plan[$];               // direct + random, dựng trong build()
+    int     num_txn;               // số txn random
+    event   done;
+
+    function new(mailbox #(immgen_txn) gen2drv,
+                 mailbox #(immgen_txn) gen2sb,
+                 int num_txn);
         this.gen2drv = gen2drv;
+        this.gen2sb  = gen2sb;
         this.num_txn = num_txn;
     endfunction
 
+    // Tổng số txn thật sự sẽ chạy
+    function int total();
+        return plan.size();
+    endfunction
 
-       // 1. I-type: OP-IMM, LOAD, JALR
-    task gen_i_type(int n);
+    // Test gọi hàm này để đưa 1 txn viết tay vào luồng chung
+    function void add_direct(immgen_txn t);
+        direct_q.push_back(t);
+    endfunction
+
+    function sc_e pick_sc();
+        int r;
+        r = $urandom_range(0, 99);
+        if      (r < 50) return SC_RAND;
+        else if (r < 65) return SC_NEG;
+        else if (r < 80) return SC_POS;
+        else if (r < 90) return SC_ONES;
+        else             return SC_ZERO;
+    endfunction
+
+    function bit gen_one(sc_e sc, immgen_txn t);
+        bit ok;
+        case (sc)
+            SC_NEG:  ok = (t.randomize() with { ins[31] == 1; }) == 1;
+            SC_POS:  ok = (t.randomize() with { ins[31] == 0; }) == 1;
+            SC_ONES: ok = (t.randomize() with { ins[31:7] == '1; }) == 1;
+            SC_ZERO: ok = (t.randomize() with { ins[31:7] == '0; }) == 1;
+            default: ok = (t.randomize() == 1);
+        endcase
+        return ok;
+    endfunction
+
+    // Dựng toàn bộ txn trước khi chạy: direct trước, random sau
+    function void build();
         immgen_txn t;
-        int        ok;
-        repeat (n) begin
-            t  = new();
-            ok = t.randomize() with {
-                imm_sel == IMMGEN_I;
-                ins[6:0] inside {7'b0010011, 7'b0000011, 7'b1100111};
-            };
-            if (ok == 0) $error("[GEN] randomize I-type failed");
-            gen2drv.put(t);
-        end
-    endtask
+        sc_e    sc;
 
-    // 2. S-type: STORE
-    task gen_s_type(int n);
-        immgen_txn t;
-        int        ok;
-        repeat (n) begin
-            t  = new();
-            ok = t.randomize() with {
-                imm_sel == IMMGEN_S;
-                ins[6:0] == 7'b0100011;
-            };
-            if (ok == 0) $error("[GEN] randomize S-type failed");
-            gen2drv.put(t);
-        end
-    endtask
+        plan.delete();
+        foreach (direct_q[i]) plan.push_back(direct_q[i]);
 
-    // 3. B-type: BRANCH
-    task gen_b_type(int n);
-        immgen_txn t;
-        int        ok;
-        repeat (n) begin
+        for (int k = 0; k < num_txn; k++) begin
+            sc = pick_sc();
             t  = new();
-            ok = t.randomize() with {
-                imm_sel == IMMGEN_B;
-                ins[6:0] == 7'b1100011;
-            };
-            if (ok == 0) $error("[GEN] randomize B-type failed");
-            gen2drv.put(t);
+            if (!gen_one(sc, t))
+                $fatal(1, "[GEN] kich ban %s khong randomize duoc", sc.name());
+            t.name = $sformatf("%s_%0d", sc.name(), k);
+            plan.push_back(t);
         end
-    endtask
+        $display("[GEN] direct=%0d random=%0d total=%0d",
+                 direct_q.size(), num_txn, plan.size());
+    endfunction
 
-    // 4. U-type: LUI, AUIPC
-    task gen_u_type(int n);
-        immgen_txn t;
-        int        ok;
-        repeat (n) begin
-            t  = new();
-            ok = t.randomize() with {
-                imm_sel == IMMGEN_U;
-                ins[6:0] inside {7'b0110111, 7'b0010111};
-            };
-            if (ok == 0) $error("[GEN] randomize U-type failed");
-            gen2drv.put(t);
-        end
-    endtask
-
-    // 5. J-type: JAL
-    task gen_j_type(int n);
-        immgen_txn t;
-        int        ok;
-        repeat (n) begin
-            t  = new();
-            ok = t.randomize() with {
-                imm_sel == IMMGEN_J;
-                ins[6:0] == 7'b1101111;
-            };
-            if (ok == 0) $error("[GEN] randomize J-type failed");
-            gen2drv.put(t);
-        end
-    endtask
-
+    // Direct hay random đều đi ra cùng một cửa này
     task run();
-        gen_i_type(n);
-        gen_s_type(n);
-        gen_b_type(n);
-        gen_u_type(n);
-        gen_j_type(n);
+        foreach (plan[i]) begin
+            gen2sb.put(plan[i].clone());
+            gen2drv.put(plan[i]);
+        end
         -> done;
     endtask
-
 endclass
