@@ -1,0 +1,31 @@
+# Chạy: make formal   (mỗi task 1 khối, RTL đã qua sv2v)
+[tasks]
+hazard
+forward
+regfile
+core
+
+[options]
+mode prove
+# k-induction: PASS là đúng ở mọi chu kỳ, không chỉ trong depth này
+regfile: depth 3
+~regfile: depth 6
+
+[engines]
+smtbmc yices
+
+[script]
+hazard:  read_verilog -formal hazard.v
+forward: read_verilog -formal forward.v
+regfile: read_verilog -formal regfile.v
+core:    read_verilog -formal core.v
+hazard:  prep -top hazard_fv
+forward: prep -top forward_fv
+regfile: prep -top regfile_fv
+core:    prep -top riscv_core
+
+[files]
+hazard:  build/formal/hazard.v
+forward: build/formal/forward.v
+regfile: build/formal/regfile.v
+core:    build/formal/core.v
