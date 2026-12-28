@@ -41,3 +41,7 @@ RTL/DUT/wb_stage.sv
 // peripheral
 RTL/PERIPHERAL/sram.sv
 RTL/PERIPHERAL/uart.sv
+
+// top
+RTL/TOP/riscv_core.sv
+RTL/TOP/riscv_top.sv
