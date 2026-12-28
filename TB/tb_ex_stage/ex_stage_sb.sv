@@ -1,146 +1,86 @@
-
-
-
-
-`define CMP(stage, fld, a, e) cmp(stage, fld, 64'(a), 64'(e))
-
 class ex_stage_sb;
-    mailbox #(ex_stage_txn) mon2sb;
-    ex_stage_ref ex_r;
-    //a_ref_model a_r;
-    int num_txn;
 
-    int pass;
-    int fail;
-    int txn_err;
+    ex_stage_ref     ref_m;
+    mailbox #(ex_stage_txn) mon2sb;     // cái DUT thật sự nhận và trả ra
+    mailbox #(ex_stage_txn) gen2sb;     // cái generator muốn gửi, kèm KQ viết tay
+    int                num_txn;    // env gán = generator.total()
+
+    int   direct_pass, direct_fail;
+    int   random_pass, random_fail;
+    int   fail;                    // tổng số txn sai
     event done;
 
-     function new(mailbox #(ex_stage_txn) mon2sb,
-                 alu_ref_model          a_r,
-                 ex_stage_ref           ex_r,
-                 int                    num_txn);
-        this.mon2sb  = mon2sb;
-        this.num_txn = num_txn;
-        this.ex_r   = new();
-        a_r        = new(); 
-        this.ex_r.a_r = a_r;
-        this.pass    = 0;
-        this.txn_err = 0;
+    function new(mailbox #(ex_stage_txn) mon2sb,
+                 mailbox #(ex_stage_txn) gen2sb);
+        this.mon2sb = mon2sb;
+        this.gen2sb = gen2sb;
+        ref_m = new();
     endfunction
 
-    function void cmp ( string stage, string fld,
-                        longint unsigned act, longint unsigned exp_v);
-        if ( act !== exp_v) begin
-            txn_err++;
-             $error("[SB][FAIL][%s] %-12s ACTUAL=%0h  EXPECTED=%0h",
-                    stage, fld, act, exp_v);
+    // In ra đúng những field bị lệch
+    function void show_diff(ex_stage_out_t a, ex_stage_out_t b, string na, string nb);
+        if (a.alu_ctrl !== b.alu_ctrl)
+            $display("    alu_ctrl: %s=%0h %s=%0h", na, a.alu_ctrl, nb, b.alu_ctrl);
+        if (a.A !== b.A)
+            $display("    A: %s=%0h %s=%0h", na, a.A, nb, b.A);
+        if (a.B !== b.B)
+            $display("    B: %s=%0h %s=%0h", na, a.B, nb, b.B);
+        if (a.ex_reg !== b.ex_reg)
+            $display("    ex_reg: %s=%0h %s=%0h", na, a.ex_reg, nb, b.ex_reg);
+    endfunction
+
+    // So 1 txn, trả về 1 nếu đúng hết
+    function bit check(ex_stage_txn act, ex_stage_txn gen);
+        bit ok = 1;
+
+        // 1. Input tới DUT có đúng cái generator gửi không (bắt lỗi drv/mon)
+        if (!act.same_in(gen)) begin
+            ok = 0;
+            $error("[SB][FAIL] %s\n  DUT nhan sai input: %s",
+                   gen.cover2string(), act.cover2string());
         end
+
+        // 2. DUT so với ref model
+        ref_m.predict(act);
+        if (act.out !== act.expected) begin
+            ok = 0;
+            $error("[SB][FAIL] %s", gen.cover2string());
+            show_diff(act.out, act.expected, "DUT", "REF");
+        end
+
+        // 3. Direct: ref model so với KQ viết tay (bắt lỗi của chính ref)
+        if (gen.has_direct &&
+            (act.expected & gen.direct_mask) !== (gen.direct & gen.direct_mask)) begin
+            ok = 0;
+            $error("[SB][FAIL] %s", gen.cover2string());
+            show_diff(act.expected & gen.direct_mask,
+                      gen.direct & gen.direct_mask, "REF", "KQ_VIET_TAY");
+        end
+        return ok;
     endfunction
-
-    // alu_ctrl
-    function void chk_ctrl (ex_stage_txn t);
-        `CMP("ALU_CTRL", "alu_ctrl", t.alu_ctrl, t.expected_alu_ctrl);
-    endfunction
-
-    //fwd
-    function void chk_forward(ex_stage_txn t);
-        `CMP("FWD", "for_ex_a", t.for_ex_a, t.expected_for_ex_a);
-        `CMP("FWD", "for_ex_b", t.for_ex_b, t.expected_for_ex_b);
-    endfunction
-
-    //choose A
-     function void chk_opA(ex_stage_txn t);
-        `CMP("OP_A", "A", t.A, t.expected_A);
-    endfunction
-
-    //choose B
-      function void chk_opB(ex_stage_txn t);
-        `CMP("OP_B", "B", t.B,t.expected_B);
-    endfunction
-
-    // alu
-    function void chk_alu(ex_stage_txn t);
-        // $display("ctrl = %0b , ctrl_exp = %0b",t.alu_ctrl, t.expected_alu_ctrl);
-        // $display("A  = %0b   B = %0b", t.A, t.B);
-        // $display("A_exp  = %0b   B_exp  = %0b",  t.expected_A, t.expected_B);
-        `CMP("ALU", "alu", t.ex_reg.alu, t.expected_alu_result);
-        
-    endfunction
-
-
-     task dump_txn(ex_stage_txn t);
-        $display("  ---- INPUT ----");
-        $display("  alu_op=%0d f3=%0b f7_5=%0b",
-                 t.reg_ex.ex_ctrl.alu_op, t.reg_ex.f3, t.reg_ex.f7_5);
-        $display("  rs1_addr=%0d rs2_addr=%0d rd_addr=%0d",
-                 t.reg_ex.rs1_addr, t.reg_ex.rs2_addr, t.reg_ex.rd_addr);
-        $display("  sel_a=%0d sel_b=%0d",
-                 t.reg_ex.ex_ctrl.sel_a, t.reg_ex.ex_ctrl.sel_b);
-        $display("  for_info_mem: rd=%0d reg_en=%0b | for_info_wb: rd=%0d reg_en=%0b",
-                 t.for_info_mem.rd_addr, t.for_info_mem.reg_en,
-                 t.for_info_wb.rd_addr,  t.for_info_wb.reg_en);
-
-        $display("  ---- FORWARD  DUT / EXP ----");
-        $display("  for_ex_a=%0d / %0d   for_ex_b=%0d / %0d",
-                 t.for_ex_a, t.expected_for_ex_a,
-                 t.for_ex_b, t.expected_for_ex_b);
-
-        $display("  ---- OPERAND  DUT / EXP ----");
-        $display("  A       =%0h / %0h", t.A, t.expected_A);
-        $display("  B       =%0h / %0h", t.B, t.expected_B);
-        // $display("  rs2_fwd =%0h / %0h", t.rs2_fwd, t.expected_rs2_fwd);
-
-        $display("  ---- ALU  DUT / EXP ----");
-        $display("  alu_ctrl=%0d / %0d", t.alu_ctrl, t.expected_alu_ctrl);
-        $display("  alu = %0h / %0h", t.ex_reg.alu, t.expected_alu_result);
-    endtask
-
-
-    // function alu_sai(ex_stage_txn t);
-
-    // endfunction 
-
 
     task run();
-        ex_stage_txn txn;
-
+        ex_stage_txn act, gen;
+        bit     ok;
         repeat (num_txn) begin
-            mon2sb.get(txn);
-            txn_err = 0;
+            mon2sb.get(act);
+            gen2sb.get(gen);
+            ok = check(act, gen);
 
-            // Ref tính toàn bộ expected_*
-            ex_r.predict(txn);
-
-            chk_ctrl(txn);
-            chk_forward (txn);
-            chk_opA     (txn);
-            chk_opB     (txn);
-            chk_alu     (txn);
-            //chk_ex_reg  (txn.ex_reg, txn.expected_ex_reg);
-
-            if (txn_err == 0) begin
-                pass++;
+            if (gen.has_direct) begin
+                if (ok) direct_pass++; else direct_fail++;
             end
             else begin
-                fail++;
-                $display("[SB] Transaction #%0d FAIL (%0d lỗi), dump:",
-                         pass + fail, txn_err);
-                dump_txn(txn);
+                if (ok) random_pass++; else random_fail++;
             end
+            if (!ok) fail++;
         end
-
         -> done;
     endtask
 
-
     function void report();
-        $display(
-            "\n[SB] EX_STAGE PASS=%0d FAIL=%0d RESULT=%s",
-            pass, fail, (fail == 0) ? "PASS" : "FAIL"
-        );
+        $display("[SB] DIRECT PASS=%0d FAIL=%0d", direct_pass, direct_fail);
+        $display("[SB] RANDOM PASS=%0d FAIL=%0d", random_pass, random_fail);
+        $display("[SB] RESULT=%s", (fail == 0) ? "PASS" : "FAIL");
     endfunction
-
-
-
-
 endclass

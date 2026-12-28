@@ -1,6 +1,11 @@
-// ex_stage_pkg.sv
+`timescale 1ns/1ps
 package ex_stage_pkg;
+  import isa_pkg::*;
+  import ctrl_pkg::*;
+  import core_pkg::*;
 
+  `include "alu_txn.sv"
+  `include "alu_ref.sv"
   `include "ex_stage_txn.sv"
   `include "ex_stage_ref.sv"
   `include "ex_stage_gene.sv"

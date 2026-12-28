@@ -1,69 +1,35 @@
-// interface ex_stage_if(input logic clk);
+`timescale 1ns/1ps
+import isa_pkg::*;
+import ctrl_pkg::*;
+import core_pkg::*;
 
-//     id_ex_reg_t reg_ex;
-//     for_info_t  for_info_mem;
-//     for_info_t  for_info_wb;
-//     logic [XLEN-1:0] alu_mem;
-//     logic [XLEN-1:0] alu_wb;
-
-//     ex_mem_reg_t ex_reg;
-    
-
-//     clocking drv_cb @(posedge clk );
-//         default input #1step output #1;
-//         output reg_ex,for_info_mem,for_info_wb,alu_mem,alu_wb;
-//     endclocking 
-
-//     clocking mon_cb @(posedge clk );
-//         default input #1step output #1;
-//         input reg_ex,for_info_mem,for_info_wb,alu_mem,alu_wb;
-//         input ex_reg;
-//     endclocking 
-
-//     modport DRV( input clk, clonking drv_cb);
-//     modport MON( input clk, clonking mon_cb);
-
-// endinterface
-
-
-
-
-interface ex_stage_if(input logic clk);
-    import isa_pkg::*;
-    import ctrl_pkg::*;
-    import core_pkg::*;
-
-    // ---------- Input của DUT ----------
+interface ex_stage_if (input logic clk);
+    logic            valid;      // 1 = driver đang đưa một txn thật vào DUT
+    // ---- input của DUT ----
     id_ex_reg_t      reg_ex;
     for_info_t       for_info_mem;
     for_info_t       for_info_wb;
     logic [XLEN-1:0] alu_mem;
     logic [XLEN-1:0] alu_wb;
-
-    // ---------- Output port của DUT ----------
-    ex_mem_reg_t     ex_reg;
-
-    // ---------- Tín hiệu nội bộ (probe) ----------
-    logic [1:0]      for_ex_a;
-    logic [1:0]      for_ex_b;
+    // ---- output của DUT ----
+    alu_ctrl_e       alu_ctrl;
     logic [XLEN-1:0] A;
     logic [XLEN-1:0] B;
-    alu_ctrl_e       alu_ctrl;
-    logic [31:0]     alu_result;
+    ex_mem_reg_t     ex_reg;
 
-    // ---------- Clocking block cho monitor / driver sau này ----------
+    // Driver: đẩy tín hiệu ra SAU posedge 1ns
     clocking drv_cb @(posedge clk);
         default input #1step output #1;
-        output reg_ex, for_info_mem, for_info_wb, alu_mem, alu_wb;
+        output valid, reg_ex, for_info_mem, for_info_wb, alu_mem, alu_wb;
     endclocking
 
+    // Monitor: lấy mẫu NGAY TRƯỚC posedge kế tiếp, lúc DUT đã ổn định
     clocking mon_cb @(posedge clk);
         default input #1step output #1;
-        input reg_ex, for_info_mem, for_info_wb, alu_mem, alu_wb;
-        input ex_reg, for_ex_a, for_ex_b, A, B, alu_ctrl,alu_result;
+        input valid, reg_ex, for_info_mem, for_info_wb, alu_mem, alu_wb;
+        input alu_ctrl, A, B, ex_reg;
     endclocking
 
-    modport DRV(clocking drv_cb, input clk);
-    modport MON(clocking mon_cb, input clk);
-
+    modport DRV (clocking drv_cb, input clk);
+    modport MON (clocking mon_cb, input clk);
 endinterface
