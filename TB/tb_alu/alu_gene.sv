@@ -64,7 +64,7 @@ class alu_gene;
             SC_SHIFT: begin
                 hi = 1'($urandom_range(0, 1));
                 ok = (t.randomize() with {
-                    alu_ctrl inside {ALU_SLL, ALU_SRL};
+                    alu_ctrl inside {ALU_SLL, ALU_SRL, ALU_SRA};
                     b_range == FULL;
                     B[4:0] inside {0, 1, 2, 15, 30, 31};
                     (B[31:5] != 0) == hi;
@@ -81,6 +81,38 @@ class alu_gene;
         return ok;
     endfunction
 
+    // Quét đủ mọi tổ hợp của các cross, không phụ thuộc may rủi của seed
+    function void add_sweep();
+        alu_ctrl_e  op[8]  = '{ALU_ADD, ALU_SUB, ALU_AND, ALU_OR, ALU_XOR, ALU_SLL, ALU_SRL, ALU_SRA};
+        range_e     ari[5] = '{ZERO, ONE, ALL_ONE, MAX_POS, MIN_NEG};
+        range_e     lgc[5] = '{ZERO, ONE, ALL_ONE, PATTERN_A, PATTERN_5};
+        bit [4:0]   sh[5]  = '{0, 1, 2, 15, 31};
+        alu_ctrl_e  o;
+        range_e     ra, rb;
+        bit [4:0]   s;
+        bit         h;
+        alu_txn     t;
+        bit         ok;
+
+        foreach (op[i]) for (int j = 0; j < 5; j++) for (int k = 0; k < 5; k++) begin
+            t = new();
+            o = op[i];
+            if (i < 5) begin
+                ra = (i < 2) ? ari[j] : lgc[j];
+                rb = (i < 2) ? ari[k] : lgc[k];
+                ok = (t.randomize() with { alu_ctrl == o; a_range == ra; b_range == rb; }) == 1;
+            end
+            else begin
+                s  = sh[j];
+                h  = k[0];
+                ok = (t.randomize() with { alu_ctrl == o; b_range == FULL; B[4:0] == s; (B[31:5] != 0) == h; }) == 1;
+            end
+            if (!ok) $fatal(1, "[GEN] sweep khong randomize duoc");
+            t.name = $sformatf("SWEEP_%s_%0d_%0d", o.name(), j, k);
+            plan.push_back(t);
+        end
+    endfunction
+
     // Dựng toàn bộ txn trước khi chạy: direct trước, random sau
     function void build();
         alu_txn t;
@@ -89,6 +121,7 @@ class alu_gene;
         plan.delete();
         foreach (direct_q[i]) plan.push_back(direct_q[i]);
 
+        if (num_txn > 0) add_sweep();
         for (int k = 0; k < num_txn; k++) begin
             sc = pick_sc();
             t  = new();

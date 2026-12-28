@@ -40,7 +40,13 @@ class ex_stage_cov;
         cp_sb : coverpoint txn.reg_ex.ex_ctrl.sel_b { bins rs2 = {RS2_EX}; bins imm = {IMM_EX}; }
         x_a  : cross cp_fa, cp_sa;
         x_b  : cross cp_fb, cp_sb;
-        x_ab : cross cp_fa, cp_fb;
+        // {rs1: MEM, WB, rs2: MEM, WB}. Nếu một rs trùng cả MEM lẫn WB thì hai rd bằng nhau,
+        // nên rs kia không thể chỉ trùng một bên: 7, 11, 13, 14 không thể xảy ra.
+        cp_ab : coverpoint {hit(txn.reg_ex.rs1_addr, txn.for_info_mem), hit(txn.reg_ex.rs1_addr, txn.for_info_wb),
+                            hit(txn.reg_ex.rs2_addr, txn.for_info_mem), hit(txn.reg_ex.rs2_addr, txn.for_info_wb)} {
+            bins ab[] = {[0:6], [8:10], 12, 15};
+            illegal_bins khong_the = {7, 11, 13, 14};
+        }
     endgroup
 
     // CG-03: giá trị toán hạng A, B thật sự vào ALU

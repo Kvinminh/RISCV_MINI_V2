@@ -28,7 +28,7 @@ module regfile_top;
 
     initial begin
         $dumpfile("wave.vcd");
-        $dumpvars(0,tb_regfile);
+        $dumpvars(0, regfile_top);
     end
 
     initial begin

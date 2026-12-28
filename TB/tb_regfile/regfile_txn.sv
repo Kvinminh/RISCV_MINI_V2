@@ -17,33 +17,28 @@ class regfile_txn;
     logic [XLEN-1:0] expected_rs1_data;
     logic [XLEN-1:0] expected_rs2_data;
 
-    constraint c_rs1_addr {
-            rs1_addr inside {
-                [0:4]
-            };
-    };
+    // Reset thưa để thanh ghi kịp tích lũy dữ liệu
+    constraint c_rst { rst_n dist {1 := 95, 0 := 5}; }
 
-    constraint c_rs2_addr {
-            rs2_addr inside {
-                [0:4]
-            };
-    };
+    // Đủ 32 thanh ghi, x0 nhiều hơn vì là trường hợp đặc biệt
+    constraint c_addr {
+        rs1_addr   dist {5'd0 := 10, [5'd1:5'd31] :/ 90};
+        rs2_addr   dist {5'd0 := 10, [5'd1:5'd31] :/ 90};
+        wb.rd_addr dist {5'd0 := 15, [5'd1:5'd31] :/ 85};
+    }
+
+    // 30% số lần đọc đúng thanh ghi đang ghi (write-through).
+    // Không viết bằng dist vì sẽ mâu thuẫn với dist của địa chỉ.
+    function void post_randomize();
+        if ($urandom_range(0, 99) < 30) rs1_addr = wb.rd_addr;
+        if ($urandom_range(0, 99) < 30) rs2_addr = wb.rd_addr;
+    endfunction
 
     constraint c_wb {
-        wb.reg_en dist {
-            1 := 70,
-            0 := 30
-        };
-
-        wb.rd_addr inside {
-            [0:4]
-        };
-
-        wb.rd_data inside {
-            [1: XLEN-1]
-        };
-    };
-
+        wb.reg_en  dist {1 := 70, 0 := 30};
+        wb.rd_data dist {32'h0 := 2, 32'hFFFF_FFFF := 2, [32'd1:32'd255] :/ 2,
+                         [32'd256:32'h7FFF_FFFE] :/ 3, [32'h8000_0000:32'hFFFF_FFFE] :/ 3};
+    }
 
     function void copy ( regfile_txn rhs); 
         if ( rhs == null ) return; 

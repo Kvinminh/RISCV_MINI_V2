@@ -67,6 +67,27 @@ class ha_pipe_gene;
         return ok;
     endfunction
 
+    // Quét đủ: loại lệnh ở ID x phụ thuộc rs1/rs2 x alu/load x stage EX/MEM
+    function void add_sweep();
+        ha_pipe_txn t;
+        bit [1:0] ctl, dep;
+        bit       ld, mem;
+        bit       ok;
+        for (int k = 0; k < 64; k++) begin
+            {mem, ld, dep, ctl} = 6'(k);
+            t  = new();
+            ok = (t.randomize() with { rst_n == 1;
+                jump_en == (ctl == 1); br_en == ctl[1]; ctl[1] -> br_taken == ctl[0];
+                rs1_used == dep[0]; rs2_used == dep[1]; rs1_addr != 0; rs1_addr == rs2_addr;
+                mem  -> (for_info_mem.reg_en == 1 && for_info_mem.mem_re == ld && for_info_mem.rd_addr == rs1_addr);
+                !mem -> (for_info_ex.reg_en  == 1 && for_info_ex.mem_re  == ld && for_info_ex.rd_addr  == rs1_addr);
+            }) == 1;
+            if (!ok) $fatal(1, "[GEN] sweep %0d khong randomize duoc", k);
+            t.name = $sformatf("SWEEP_%0d", k);
+            plan.push_back(t);
+        end
+    endfunction
+
     // Dựng toàn bộ txn trước khi chạy: direct trước, random sau
     function void build();
         ha_pipe_txn t;
@@ -75,6 +96,7 @@ class ha_pipe_gene;
         plan.delete();
         foreach (direct_q[i]) plan.push_back(direct_q[i]);
 
+        if (num_txn > 0) add_sweep();
         for (int k = 0; k < num_txn; k++) begin
             sc = pick_sc();
             t  = new();

@@ -1262,6 +1262,9 @@ class regfile_test;
         $display("============================================================");
 
         direct_idle();
+        // Direct test để lại dữ liệu trong thanh ghi, còn ref model bắt đầu từ 0
+        @(negedge vif.clk) vif.rst_n = 1'b0;
+        @(negedge vif.clk) vif.rst_n = 1'b1;
         env.run();
 
         repeat (5) @(posedge vif.clk);

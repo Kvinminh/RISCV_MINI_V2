@@ -28,7 +28,13 @@ class regfile_cov;
             bins neg       = {[32'h8000_0000 : 32'hFFFF_FFFE]};
         }
 
-        cx_regfile_write: cross cp_ren_en, cp_rd_addr,cp_rd_data, cp_rst_n;
+        // Từng thanh ghi phải được ghi thật ít nhất 1 lần
+        cp_rd_each: coverpoint txn.wb.rd_addr iff (txn.rst_n && txn.wb.reg_en) {
+            bins x[] = {[5'd0:5'd31]};
+        }
+
+        cx_data : cross cp_ren_en, cp_rd_addr, cp_rd_data;
+        cx_rst  : cross cp_ren_en, cp_rst_n;       // ghi trong lúc reset phải bị bỏ qua
     endgroup
 
     covergroup cg_regfile_read with function sample ( regfile_txn txn);
@@ -49,6 +55,16 @@ class regfile_cov;
             bins rst_n_0 = {0};
         }
 
+        // Từng thanh ghi phải được đọc trên cả 2 cổng
+        cp_rs1_each: coverpoint txn.rs1_addr iff (txn.rst_n) { bins x[] = {[5'd0:5'd31]}; }
+        cp_rs2_each: coverpoint txn.rs2_addr iff (txn.rst_n) { bins x[] = {[5'd0:5'd31]}; }
+
+        // Đọc trùng thanh ghi đang ghi: {rs1, rs2}
+        cp_hit: coverpoint {txn.rs1_addr == txn.wb.rd_addr, txn.rs2_addr == txn.wb.rd_addr}
+            iff (txn.rst_n && txn.wb.reg_en && txn.wb.rd_addr != 0) {
+            bins none = {0}; bins rs2 = {1}; bins rs1 = {2}; bins both = {3};
+        }
+
         cx_regfile_read: cross cp_rs1_addr,cp_rs2_addr,cp_rst_n;
 
     endgroup 
@@ -64,6 +80,7 @@ class regfile_cov;
     function void sample_all(regfile_txn txn);
         cg_regfile_write.sample(txn);
         cg_regfile_read.sample(txn);
+        sample_cnt++;
     endfunction
 
     function void sample_direct(regfile_txn txn);

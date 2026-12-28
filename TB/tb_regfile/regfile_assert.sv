@@ -1,103 +1,4 @@
-// module regfile_assert
-//     import isa_pkg::*;
-//     import ctrl_pkg::*;
-//     import core_pkg::*;
-//     // import alu_pkg::*;
-// (
-//     input logic clk,
-//     input logic rst_n,
-//     input logic [4:0] rs1_addr,
-//     input logic [4:0] rs2_addr,
-//     input regfile_wb wb,
-
-//     output logic [XLEN-1:0] rs1_data,
-//     output logic [XLEN-1:0] rs2_data
-// );
-
-//     default clocking cv @(posedge clk);
-//     endclocking
-//     default disable iff(!rst_n);
-
-
-//     logic [XLEN-1:0] mem[0:XLEN-1];
-//     integer i;
-
-
-//     initial begin
-//         assert ( $bit(rs1_addr)   == 5 &&
-//                  $bit(rs2_addr)   == 5 &&
-//                  $bit(wb.reg_en)  == 1 &&
-//                  $bit(wb.rd_addr) == 5 &&
-//                  $bit(wb.rd_data) == 32 &&
-//                  $bit(rs1_data)   == 32 &&
-//                  $bit(rs1_data)   == 32 )
-//         else $fatal (1,"co data vao ko dung bik đã quy định ");  
-//     end
-
-//     AP_F01_1: assert property (
-//         !$isunknown({wb.reg_en, wb.rd_addr, wb.rd_data})
-//     )
-//     else $error(
-//         "AP-F01-1 CO X/Z: reg_en=%b, rd_addr=%b, rd_data=%b luc %0t",
-//         wb.reg_en, wb.rd_addr, wb.rd_data, $time
-//     );
-
-
-
-//     AP_FO1_2: assert property (
-//         wb.reg_en == 0 |=> mem[rd_addr] == 0
-//     )
-//     else
-
-
-//     AP_FO1_3: assert property (
-//         wb.reg_en == 1 |=> mem[wb.rd_addr] == wb.rd_data
-//     )
-//     else
-
-//     AP_FO1_4: assert property (
-//         wb.reg_en == 1 |=> mem[wb.rd_addr] == wb.rd_data
-//     )
-//     else
-
-
-
-//     AP_F02_1: assert property (
-//         !$isunknown ({rs1_addr, rs2_addr, rs1_data, rd2_data})
-//     )
-//     else
-
-//     AP_F02_2A: assert property (
-//       mem[rs1_addr] == rs1_data
-//     )
-//     else
-
-
-//     AP_F02_2B: assert property (
-//       mem[rs2_addr] == rs2_data
-//     )
-//     else
-
-
-//     AP_F02_3: assert property (
-//         $changed( {rs1_addr, rs2_addr}) |-> $changed( {rs1_data, rs2_data}) 
-//     )
-    
-
-
-
-
-
-
-
-
-
-// endmodule
-
-
-
-
-
+`timescale 1ns/1ps
 module regfile_assert
     import isa_pkg::*;
     import ctrl_pkg::*;
@@ -117,6 +18,11 @@ module regfile_assert
 
     default clocking cb @(posedge clk); endclocking
     // Khong dung default disable iff: cac property reset tu khai bao rieng.
+
+    // Doc trung thanh ghi dang ghi: phai ra data MOI (write-through)
+    logic hit1, hit2;
+    assign hit1 = wb_i.reg_en && (wb_i.rd_addr != REG_ZERO) && (wb_i.rd_addr == rs1_addr_i);
+    assign hit2 = wb_i.reg_en && (wb_i.rd_addr != REG_ZERO) && (wb_i.rd_addr == rs2_addr_i);
 
     // Tat ca thanh ghi = 0 (dung cho AP-F03)
     logic mem_zero;
@@ -164,55 +70,53 @@ module regfile_assert
         !$isunknown({rs1_addr_i, rs2_addr_i, rs1_data_o, rs2_data_o})
     ) else $error("AP-F02-1 X/Z tren cong doc t=%0t", $time);
 
-    // AP-F02-2: rs_data luon bang mem[rs_addr]
+    // AP-F02-2: khong trung thi rs_data = mem[rs_addr]
     // Lay mau truoc canh len nen dut_mem la gia tri cu, dung voi yeu cau.
     AP_F02_2A: assert property (
         disable iff (!rst_n)
-        rs1_data_o == dut_mem[rs1_addr_i]
+        !hit1 |-> rs1_data_o == dut_mem[rs1_addr_i]
     ) else $error("AP-F02-2A rs1_data=%h != mem[%0d]=%h t=%0t",
                   rs1_data_o, rs1_addr_i, dut_mem[rs1_addr_i], $time);
 
     AP_F02_2B: assert property (
         disable iff (!rst_n)
-        rs2_data_o == dut_mem[rs2_addr_i]
+        !hit2 |-> rs2_data_o == dut_mem[rs2_addr_i]
     ) else $error("AP-F02-2B rs2_data=%h != mem[%0d]=%h t=%0t",
                   rs2_data_o, rs2_addr_i, dut_mem[rs2_addr_i], $time);
 
     // AP-F02-3: doi dia chi -> output doi ngay trong cung chu ky (to hop).
-    // Check bang #1 sau khi dia chi doi. Can `timescale 1ns/1ps` o file.
+    // Check bang #0.1 sau khi dia chi doi. Can `timescale 1ns/1ps` o file.
     always @(rs1_addr_i or rs2_addr_i) begin
-        #1;
+        #0.1;
         if (rst_n) begin
-            if (rs1_data_o !== dut_mem[rs1_addr_i])
+            if (rs1_data_o !== (hit1 ? wb_i.rd_data : dut_mem[rs1_addr_i]))
                 $error("AP-F02-3 rs1_data chua cap nhat ngay sau khi rs1_addr doi t=%0t", $time);
-            if (rs2_data_o !== dut_mem[rs2_addr_i])
+            if (rs2_data_o !== (hit2 ? wb_i.rd_data : dut_mem[rs2_addr_i]))
                 $error("AP-F02-3 rs2_data chua cap nhat ngay sau khi rs2_addr doi t=%0t", $time);
         end
     end
 
-    // AP-F02-4: cung clk, doc va ghi cung dia chi -> lay data CU
+    // AP-F02-4: cung clk, doc va ghi cung dia chi -> lay data MOI
     AP_F02_4A: assert property (
         disable iff (!rst_n)
-        (wb_i.reg_en && wb_i.rd_addr == rs1_addr_i && rs1_addr_i != REG_ZERO)
-            |-> rs1_data_o == dut_mem[rs1_addr_i]
-    ) else $error("AP-F02-4A rs1 lay data moi trong cung clk t=%0t", $time);
+        hit1 |-> rs1_data_o == wb_i.rd_data
+    ) else $error("AP-F02-4A rs1 khong lay data moi trong cung clk t=%0t", $time);
 
     AP_F02_4B: assert property (
         disable iff (!rst_n)
-        (wb_i.reg_en && wb_i.rd_addr == rs2_addr_i && rs2_addr_i != REG_ZERO)
-            |-> rs2_data_o == dut_mem[rs2_addr_i]
-    ) else $error("AP-F02-4B rs2 lay data moi trong cung clk t=%0t", $time);
+        hit2 |-> rs2_data_o == wb_i.rd_data
+    ) else $error("AP-F02-4B rs2 khong lay data moi trong cung clk t=%0t", $time);
 
     // AP-F02-5: ghi o clk k, doc cung dia chi o clk k+1 -> lay data moi
     AP_F02_5A: assert property (
         disable iff (!rst_n)
-        ($past(wb_i.reg_en) && $past(wb_i.rd_addr) == rs1_addr_i && rs1_addr_i != REG_ZERO)
+        ($past(rst_n) && !hit1 && $past(wb_i.reg_en) && $past(wb_i.rd_addr) == rs1_addr_i && rs1_addr_i != REG_ZERO)
             |-> rs1_data_o == $past(wb_i.rd_data)
     ) else $error("AP-F02-5A rs1 khong doc duoc data vua ghi t=%0t", $time);
 
     AP_F02_5B: assert property (
         disable iff (!rst_n)
-        ($past(wb_i.reg_en) && $past(wb_i.rd_addr) == rs2_addr_i && rs2_addr_i != REG_ZERO)
+        ($past(rst_n) && !hit2 && $past(wb_i.reg_en) && $past(wb_i.rd_addr) == rs2_addr_i && rs2_addr_i != REG_ZERO)
             |-> rs2_data_o == $past(wb_i.rd_data)
     ) else $error("AP-F02-5B rs2 khong doc duoc data vua ghi t=%0t", $time);
 
@@ -228,7 +132,7 @@ module regfile_assert
 
     // AP-F03-3: rst_n xuong 0 -> mem = 0 ngay, khong cho canh clk.
     always @(negedge rst_n) begin
-        #1;
+        #0.1;
         if (mem_zero !== 1'b1 || rs1_data_o !== '0 || rs2_data_o !== '0)
             $error("AP-F03-3 chua xoa ngay khi rst_n=0 t=%0t", $time);
     end
